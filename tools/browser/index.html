@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Audio browser</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; background: #16181b; color: #e4e6e8; }
+  header { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; background: #1f2226; border-bottom: 1px solid #33373c; }
+  h1 { font-size: 16px; margin: 0; }
+  main { padding: 4px 16px 40px; max-width: 760px; }
+  h2 { font-size: 13px; font-weight: 600; color: #9aa1a8; margin: 18px 0 4px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+  .row.on .name { color: #f0c060; }
+  button { white-space: nowrap; font: inherit; color: inherit; background: #2a2e33; border: 1px solid #3c4147; border-radius: 4px; padding: 2px 10px; cursor: pointer; }
+  .row button { width: 44px; }
+  .meta { color: #8a9198; font-size: 13px; }
+  #status { color: #8a9198; font-size: 13px; }
+</style></head>
+<body>
+<header>
+  <h1>Audio browser</h1>
+  <button id="stop">Stop all</button>
+  <label>Volume <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7"></label>
+  <span id="status">Loops loop. Several sounds can play at once.</span>
+</header>
+<main id="list"></main>
+<script>
+const ctx = new AudioContext(), master = ctx.createGain(); master.connect(ctx.destination);
+const vol = document.getElementById('vol'); master.gain.value = vol.value;
+vol.oninput = () => master.gain.value = vol.value;
+const playing = new Map();   // file -> source node (decoded audio is released when it stops)
+
+function stop(file) {
+  const s = playing.get(file); if (!s) return;
+  playing.delete(file); s.onended = null; s.stop();
+  document.querySelector(`[data-file="${CSS.escape(file)}"]`)?.classList.remove('on');
+  setButton(file, 'Play');
+}
+function setButton(file, text) { const b = document.querySelector(`[data-file="${CSS.escape(file)}"] button`); if (b) b.textContent = text; }
+
+async function play(file) {
+  await ctx.resume(); setButton(file, '…');
+  try {
+    const buf = await ctx.decodeAudioData(await (await fetch('/audio/' + file)).arrayBuffer());
+    const s = ctx.createBufferSource(); s.buffer = buf; s.loop = file.startsWith('loops/');
+    s.connect(master); s.start(); playing.set(file, s);
+    s.onended = () => stop(file);
+    const row = document.querySelector(`[data-file="${CSS.escape(file)}"]`);
+    row.classList.add('on'); row.querySelector('.meta').textContent = buf.duration.toFixed(1) + ' s' + (s.loop ? ', looping' : '');
+    setButton(file, 'Stop');
+  } catch (e) { setButton(file, 'Play'); document.getElementById('status').textContent = 'Could not play ' + file + ': ' + e.message; }
+}
+
+document.getElementById('stop').onclick = () => [...playing.keys()].forEach(stop);
+
+fetch('/api/files').then(r => r.json()).then(files => {
+  const list = document.getElementById('list'); let group = null;
+  for (const f of files) {
+    const dir = f.slice(0, f.lastIndexOf('/'));
+    if (dir !== group) { group = dir; const h = document.createElement('h2'); h.textContent = dir; list.append(h); }
+    const row = document.createElement('div'); row.className = 'row'; row.dataset.file = f;
+    const b = document.createElement('button'); b.textContent = 'Play';
+    b.onclick = () => playing.has(f) ? stop(f) : play(f);
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = f.slice(f.lastIndexOf('/') + 1).replace(/\.\w+$/, '');
+    const meta = document.createElement('span'); meta.className = 'meta';
+    row.append(b, name, meta); list.append(row);
+  }
+  document.getElementById('status').textContent = files.length + ' sounds. Loops loop. Several sounds can play at once.';
+});
+</script>
+</body></html>
