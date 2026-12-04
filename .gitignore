@@ -1,0 +1,5 @@
+Audio-originals/
+__pycache__/
+*.pyc
+.venv/
+.claude/
