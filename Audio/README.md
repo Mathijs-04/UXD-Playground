@@ -1,6 +1,7 @@
 # Audio library
 
-81 sounds for the V2 fantasy soundscape generator: 40 loops and 41 one-shots. Processed on 2026-12-04.
+82 sounds for the V2 fantasy soundscape generator: 40 loops and 42 one-shots. Processed on 2026-12-04.
+Where sounds came from: `CREDITS.md`.
 
 ## Folders
 ```
@@ -9,7 +10,7 @@ loops/
   coasts-oceans/        towns-cities/         taverns-castles/      campsites-wilderness/  underground-dungeons/
   layers/weather/  layers/water/  layers/fire/     extras that fit on top of any location
 oneshots/
-  animals/  birds/  creatures/  spooky/  water/  weather/
+  animals/  birds/  creatures/  objects/  spooky/  water/  weather/
 ```
 Loops are sorted by location. One-shots are sorted by type, because most of them are used in several locations.
 `docs/SOUND-SHOPPING-LIST.md` lists which sound belongs to which location.

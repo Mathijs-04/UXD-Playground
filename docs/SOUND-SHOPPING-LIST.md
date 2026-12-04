@@ -3,7 +3,7 @@
 Everything a complete soundscape needs for the 10 V2 locations, and what is still missing.
 ✅ = in the library now, ⬜ = still to find. Paths are relative to `Audio/`.
 
-**Still to find: 21 sounds** (4 loops, 16 one-shots, 1 extra). One good file per item is enough. Many items serve several
+**Still to find: 20 sounds** (4 loops, 15 one-shots, 1 extra). One good file per item is enough. Many items serve several
 locations, so each appears only once under **To find**.
 
 ## To find
@@ -16,7 +16,7 @@ locations, so each appears only once under **To find**.
 | L3 | Castle hall | Taverns & Castles (dark end) | Large stone room, echoes, distant steps, no music |
 | L4 | Quiet inn | Taverns & Castles (calm end) | A few murmuring voices, a hearth, the odd mug |
 
-### One-shots (16)
+### One-shots (15 left of 16)
 | # | Sound | Used in |
 |---|---|---|
 | S1 | Raven or crow caw | Forests, Wetlands, Deserts, Mountains |
@@ -29,7 +29,7 @@ locations, so each appears only once under **To find**.
 | S8 | Something splashing into water | Wetlands, Coasts, Underground |
 | S9 | Rockfall or pebbles falling | Mountains, Underground |
 | S10 | Rat squeak | Underground, Towns, Taverns |
-| S11 | Church or town bell | Towns |
+| ~~S11~~ | ~~Church or town bell~~ ✅ `oneshots/objects/church-bell` | Towns |
 | S12 | Horse and cart passing | Towns, Plains |
 | S13 | Wooden door opening or closing | Taverns, Towns |
 | S14 | Heavy door or iron gate | Underground, Taverns & Castles |
@@ -79,7 +79,7 @@ Each location's loops run from calm to dark. Shared layers can be added to any o
 
 ### Towns & Cities
 - **Loops:** ✅ `village`, ✅ `city`, ⬜ L2 city at night
-- **One-shots:** ✅ dog, ✅ cat, ✅ rooster, ⬜ S11 bell, ⬜ S12 cart, ⬜ S13 door, ⬜ S5 horse, ⬜ S10 rat
+- **One-shots:** ✅ dog, ✅ cat, ✅ rooster, ✅ church bell, ⬜ S12 cart, ⬜ S13 door, ⬜ S5 horse, ⬜ S10 rat
 
 ### Taverns & Castles
 - **Loops:** ⬜ L4 quiet inn, ✅ `tavern`, ⬜ L3 castle hall
@@ -105,8 +105,10 @@ Each location's loops run from calm to dark. Shared layers can be added to any o
 - No sudden loud events: those belong in one-shots.
 
 **One-shots**
+- Designed sound effects, not field recordings: those tend to sound too realistic and carry background noise.
 - One clear sound, about 0.5 to 8 seconds.
 - Little background noise, and not distorted or clipped.
 - Silence before or after doesn't matter: I trim it.
 
 You don't need to fix names, formats or volume: drop the files into `Audio/` and I'll process them like the rest.
+Note where each file came from (a link is enough), so it can go into `Audio/CREDITS.md`.
