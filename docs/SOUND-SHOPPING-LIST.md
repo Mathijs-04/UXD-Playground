@@ -3,7 +3,7 @@
 Everything a complete soundscape needs for the 10 V2 locations, and what is still missing.
 ✅ = in the library now, ⬜ = still to find. Paths are relative to `Audio/`.
 
-**Still to find: 20 sounds** (4 loops, 15 one-shots, 1 extra). One good file per item is enough. Many items serve several
+**Still to find: 13 sounds** (4 loops, 9 one-shots). One good file per item is enough. Many items serve several
 locations, so each appears only once under **To find**.
 
 ## To find
@@ -16,30 +16,30 @@ locations, so each appears only once under **To find**.
 | L3 | Castle hall | Taverns & Castles (dark end) | Large stone room, echoes, distant steps, no music |
 | L4 | Quiet inn | Taverns & Castles (calm end) | A few murmuring voices, a hearth, the odd mug |
 
-### One-shots (15 left of 16)
-| # | Sound | Used in |
-|---|---|---|
-| S1 | Raven or crow caw | Forests, Wetlands, Deserts, Mountains |
-| S2 | Twig snap or branch crack | Forests, Campsites |
-| S3 | Eagle or hawk cry | Mountains, Deserts, Plains |
-| S4 | Sheep bleat | Plains, Mountains |
-| S5 | Horse whinny or snort | Plains, Towns, Campsites |
-| S6 | Rattlesnake rattle or snake hiss | Deserts, Wetlands |
-| S7 | Bog bubbles (mud or gas plopping) | Wetlands |
-| S8 | Something splashing into water | Wetlands, Coasts, Underground |
-| S9 | Rockfall or pebbles falling | Mountains, Underground |
-| S10 | Rat squeak | Underground, Towns, Taverns |
-| ~~S11~~ | ~~Church or town bell~~ ✅ `oneshots/objects/church-bell` | Towns |
-| S12 | Horse and cart passing | Towns, Plains |
-| S13 | Wooden door opening or closing | Taverns, Towns |
-| S14 | Heavy door or iron gate | Underground, Taverns & Castles |
-| S15 | Mugs clinking | Taverns |
-| S16 | Armoured footsteps (a guard walking by) | Taverns & Castles, Underground |
+### One-shots (9)
+| # | Sound | Used in | Searched already (2026-12-06) |
+|---|---|---|---|
+| S2 | Twig snap or branch crack | Forests, Campsites | 3 studio candidates rejected |
+| S4 | Sheep bleat | Plains, Mountains | Nothing without field noise |
+| S5 | Horse whinny or snort | Plains, Towns, Campsites | Nothing usable |
+| S8 | Something splashing into water | Wetlands, Coasts, Underground | No splash with silence around it |
+| S9 | Rockfall or pebbles falling | Mountains, Underground | 2 candidates rejected |
+| S10 | Rat squeak | Underground, Towns, Taverns | 1 candidate rejected |
+| S12 | Horse and cart passing | Towns, Plains | 1 candidate rejected |
+| S15 | Mugs clinking | Taverns | 3 candidates rejected, nothing newer passed |
+| S16 | Armoured footsteps (a guard walking by) | Taverns & Castles, Underground | Nothing usable |
 
-### Extra layer (1)
-| # | Sound | Why |
+### Done
+| # | Sound | Now in the library |
 |---|---|---|
-| X1 | Rain on a roof, heard from inside | So the tavern, castle and dungeon hear rain muffled, not as an outdoor shower |
+| S1 | Raven or crow caw | `oneshots/birds/raven-caw` |
+| S3 | Eagle or hawk cry | `oneshots/birds/hawk-cry-1`, `hawk-cry-2` |
+| S6 | Rattlesnake rattle or snake hiss | `oneshots/animals/snake-rattle` |
+| S7 | Bog bubbles | `oneshots/water/bog-bubbles` |
+| S11 | Church or town bell | `oneshots/objects/church-bell` |
+| S13 | Wooden door | `oneshots/objects/door-wood-creak` |
+| S14 | Heavy door or iron gate | `oneshots/objects/door-heavy` |
+| X1 | Rain on a roof, heard from inside | `loops/layers/weather/rain-on-roof` |
 
 ### Nice to have, only if you come across them
 | Sound | Why |
@@ -47,31 +47,31 @@ locations, so each appears only once under **To find**.
 | Rough or stormy sea (loop) | The coast only gets a dark end by adding the thunderstorm layer |
 | Calm desert, still heat with insects (loop) | Both desert loops are wind |
 | Longer strong wind (loop) | `strong-wind` repeats every 7 seconds |
-| Second versions of the most frequent one-shots (S1, S13, S15) | Hearing the same raven or door every few minutes gets noticeable |
+| Second versions of the most frequent one-shots (raven, wooden door, mugs) | Hearing the same raven or door every few minutes gets noticeable |
 
 ## Per location
 
 Each location's loops run from calm to dark. Shared layers can be added to any outdoor location.
 
-### Forests & Woodlands: complete apart from 2 one-shots
+### Forests & Woodlands: complete apart from 1 one-shot
 - **Loops:** ✅ `forest-day`, ✅ `forest-clearing`, ✅ `forest-pine`, ✅ `forest-autumn`, ✅ `forest-enchanted`, ✅ `rainforest`, ✅ `forest-night`, ✅ `forest-spooky`
-- **One-shots:** ✅ songbird song and chirps, ✅ woodpecker, ✅ owl, ✅ wolf howl (near and distant), ✅ beast growl, ✅ giant spider, ⬜ S1 raven, ⬜ S2 twig snap
+- **One-shots:** ✅ songbird song and chirps, ✅ woodpecker, ✅ owl, ✅ wolf howl (near and distant), ✅ beast growl, ✅ giant spider, ✅ raven, ⬜ S2 twig snap
 
 ### Wetlands & Swamps
 - **Loops:** ✅ `lake`, ✅ `swamp`, ✅ `marsh-night`
-- **One-shots:** ✅ frog croak, ✅ flies, ✅ killdeer, ✅ owl, ⬜ S7 bog bubbles, ⬜ S8 splash, ⬜ S6 snake, ⬜ S1 raven
+- **One-shots:** ✅ frog croak, ✅ flies, ✅ killdeer, ✅ owl, ✅ bog bubbles, ✅ snake rattle, ✅ raven, ⬜ S8 splash
 
 ### Plains & Farmlands
 - **Loops:** ✅ `meadow`, ✅ `summer-evening`, ⬜ L1 farmyard
-- **One-shots:** ✅ cow, ✅ rooster, ✅ quail, ✅ dog, ✅ cat, ⬜ S4 sheep, ⬜ S5 horse, ⬜ S12 cart, ⬜ S3 hawk
+- **One-shots:** ✅ cow, ✅ rooster, ✅ quail, ✅ dog, ✅ cat, ✅ hawk, ⬜ S4 sheep, ⬜ S5 horse, ⬜ S12 cart
 
 ### Mountains & Highlands
 - **Loops:** ✅ `mountain-peak`, ✅ `winter-wind`, ✅ `strong-wind`
-- **One-shots:** ✅ wind gust, ✅ wolf howl, ✅ dragon roar, ⬜ S3 eagle, ⬜ S9 rockfall, ⬜ S4 sheep
+- **One-shots:** ✅ wind gust, ✅ wolf howl, ✅ dragon roar, ✅ hawk, ✅ raven, ⬜ S9 rockfall, ⬜ S4 sheep
 
-### Deserts & Wastelands
+### Deserts & Wastelands: complete
 - **Loops:** ✅ `desert-wind`, ✅ `wasteland`
-- **One-shots:** ✅ wind gust, ✅ haunting wind, ✅ beast growl, ⬜ S6 rattlesnake, ⬜ S1 raven, ⬜ S3 hawk
+- **One-shots:** ✅ wind gust, ✅ haunting wind, ✅ beast growl, ✅ snake rattle, ✅ raven, ✅ hawk
 
 ### Coasts & Oceans: complete
 - **Loops:** ✅ `waves-1` to `waves-4`, ✅ `underwater-hum`
@@ -79,12 +79,12 @@ Each location's loops run from calm to dark. Shared layers can be added to any o
 
 ### Towns & Cities
 - **Loops:** ✅ `village`, ✅ `city`, ⬜ L2 city at night
-- **One-shots:** ✅ dog, ✅ cat, ✅ rooster, ✅ church bell, ⬜ S12 cart, ⬜ S13 door, ⬜ S5 horse, ⬜ S10 rat
+- **One-shots:** ✅ dog, ✅ cat, ✅ rooster, ✅ church bell, ✅ wooden door, ⬜ S12 cart, ⬜ S5 horse, ⬜ S10 rat
 
 ### Taverns & Castles
 - **Loops:** ⬜ L4 quiet inn, ✅ `tavern`, ⬜ L3 castle hall
-- **One-shots:** ✅ floorboard creak, ✅ cat, ✅ dog, ⬜ S15 mugs, ⬜ S13 door, ⬜ S14 heavy door, ⬜ S16 armoured footsteps, ⬜ S10 rat
-- **Layers:** ✅ `torch`, ⬜ X1 rain on the roof
+- **One-shots:** ✅ floorboard creak, ✅ cat, ✅ dog, ✅ wooden door, ✅ heavy door, ⬜ S15 mugs, ⬜ S16 armoured footsteps, ⬜ S10 rat
+- **Layers:** ✅ `torch`, ✅ `rain-on-roof`
 
 ### Campsites & Wilderness
 - **Loops:** ✅ `campfire`, ✅ `bonfire`, ✅ `embers`. Add `forest-night` or `summer-evening` around them.
@@ -92,11 +92,11 @@ Each location's loops run from calm to dark. Shared layers can be added to any o
 
 ### Underground & Dungeons
 - **Loops:** ✅ `underground-river`, ✅ `cellar-drip`, ✅ `dungeon`, ✅ `cavern`
-- **One-shots:** ✅ chains, ✅ distant footsteps, ✅ bat, ✅ giant spider, ✅ beast growl, ✅ ghost wail, ⬜ S14 heavy door, ⬜ S10 rat, ⬜ S9 rockfall, ⬜ S8 splash, ⬜ S16 armoured footsteps
+- **One-shots:** ✅ chains, ✅ distant footsteps, ✅ bat, ✅ giant spider, ✅ beast growl, ✅ ghost wail, ✅ heavy door, ⬜ S10 rat, ⬜ S9 rockfall, ⬜ S8 splash, ⬜ S16 armoured footsteps
 
 ### Shared layers (any location)
-✅ `light-rain`, ✅ `thunderstorm`, ✅ `fog`, ✅ `morning-mist`, ✅ `stream`, ✅ `waterfall`, ✅ `torch`, plus the one-shots
-✅ distant thunder and ✅ wind gust.
+✅ `light-rain`, ✅ `thunderstorm`, ✅ `fog`, ✅ `morning-mist`, ✅ `rain-on-roof`, ✅ `stream`, ✅ `waterfall`, ✅ `torch`, plus the
+one-shots ✅ distant thunder and ✅ wind gust.
 
 ## What makes a good file
 **Loops**

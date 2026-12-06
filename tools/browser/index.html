@@ -6,7 +6,9 @@
   h1 { font-size: 16px; margin: 0; }
   main { padding: 4px 16px 40px; max-width: 760px; }
   h2 { font-size: 13px; font-weight: 600; color: #9aa1a8; margin: 18px 0 4px; }
-  .row { display: flex; align-items: center; gap: 10px; padding: 3px 0; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 3px 0; }
+  .name { white-space: nowrap; }
+  #cands .meta { flex-basis: 100%; padding-left: 54px; }
   .row.on .name { color: #f0c060; }
   button { white-space: nowrap; font: inherit; color: inherit; background: #2a2e33; border: 1px solid #3c4147; border-radius: 4px; padding: 2px 10px; cursor: pointer; }
   .row button { width: 44px; }
@@ -26,6 +28,7 @@ const ctx = new AudioContext(), master = ctx.createGain(); master.connect(ctx.de
 const vol = document.getElementById('vol'); master.gain.value = vol.value;
 vol.oninput = () => master.gain.value = vol.value;
 const playing = new Map();   // file -> source node (decoded audio is released when it stops)
+const loopCands = new Set(); // candidates that are loops, so they play looped like the library's loops
 
 function stop(file) {
   const s = playing.get(file); if (!s) return;
@@ -38,17 +41,42 @@ function setButton(file, text) { const b = document.querySelector(`[data-file="$
 async function play(file) {
   await ctx.resume(); setButton(file, '…');
   try {
-    const buf = await ctx.decodeAudioData(await (await fetch('/audio/' + file)).arrayBuffer());
-    const s = ctx.createBufferSource(); s.buffer = buf; s.loop = file.startsWith('loops/');
+    const url = file.startsWith('cand:') ? '/candidates/' + file.slice(5) : '/audio/' + file;
+    const buf = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+    const s = ctx.createBufferSource(); s.buffer = buf; s.loop = file.startsWith('loops/') || loopCands.has(file);
     s.connect(master); s.start(); playing.set(file, s);
     s.onended = () => stop(file);
     const row = document.querySelector(`[data-file="${CSS.escape(file)}"]`);
-    row.classList.add('on'); row.querySelector('.meta').textContent = buf.duration.toFixed(1) + ' s' + (s.loop ? ', looping' : '');
+    row.classList.add('on'); if (!file.startsWith('cand:')) row.querySelector('.meta').textContent = buf.duration.toFixed(1) + ' s' + (s.loop ? ', looping' : '');
     setButton(file, 'Stop');
   } catch (e) { setButton(file, 'Play'); document.getElementById('status').textContent = 'Could not play ' + file + ': ' + e.message; }
 }
 
 document.getElementById('stop').onclick = () => [...playing.keys()].forEach(stop);
+
+// Candidates waiting for a listen: Keep / Reject is saved to Audio-candidates/picks.json
+fetch('/api/candidates').then(r => r.json()).then(({ candidates, picks }) => {
+  if (!candidates.length) return;
+  const box = document.createElement('section'); box.id = 'cands';
+  box.innerHTML = '<h2 style="color:#f0c060">Candidates: listen, then Keep or Reject</h2>';
+  candidates.sort((a, b) => (a.item || '').localeCompare(b.item || '', undefined, { numeric: true }) || a.file.localeCompare(b.file, undefined, { numeric: true }));
+  for (const c of candidates) {
+    const f = 'cand:' + c.file, row = document.createElement('div'); row.className = 'row'; row.dataset.file = f;
+    if (c.kind === 'loop') loopCands.add(f);
+    const b = document.createElement('button'); b.textContent = 'Play'; b.onclick = () => playing.has(f) ? stop(f) : play(f);
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = (c.item ? c.item + ' ' : '') + c.file.split('/').pop().replace(/\.\w+$/, '');
+    const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = `${c.kind === 'loop' ? 'loop · ' : ''}${c.title} · ${c.license.replace(/^https?:\/\/creativecommons.org\//, 'CC ')}${c.note ? ' · note: ' + c.note : ''}`;
+    const choice = (v, label) => { const k = document.createElement('button'); k.textContent = label; k.style.width = 'auto';
+      const paint = () => k.style.background = picks[c.file] === v ? (v === 'keep' ? '#2f6b3a' : '#6b2f2f') : '';
+      k.onclick = async () => { const nv = picks[c.file] === v ? null : v;
+        const r = await fetch('/api/pick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: c.file, choice: nv }) });
+        if (!r.ok) { document.getElementById('status').textContent = 'Could not save that choice.'; return; }
+        if (nv) picks[c.file] = nv; else delete picks[c.file]; row.querySelectorAll('.pick').forEach(x => x.paint()); };
+      k.className = 'pick'; k.paint = paint; paint(); return k; };
+    row.append(b, name, choice('keep', 'Keep'), choice('reject', 'Reject'), meta); box.append(row);
+  }
+  document.getElementById('list').prepend(box);
+});
 
 fetch('/api/files').then(r => r.json()).then(files => {
   const list = document.getElementById('list'); let group = null;

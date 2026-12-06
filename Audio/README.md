@@ -1,6 +1,6 @@
 # Audio library
 
-82 sounds for the V2 fantasy soundscape generator: 40 loops and 42 one-shots. Processed on 2026-12-04.
+90 sounds for the V2 fantasy soundscape generator: 41 loops and 49 one-shots. Processed on 2026-12-04, extended on 2026-12-06.
 Where sounds came from: `CREDITS.md`.
 
 ## Folders
@@ -20,7 +20,7 @@ Every file is Ogg Opus at 48 kHz. Names are lowercase words joined by hyphens.
 
 | | Loops | One-shots |
 |---|---|---|
-| Channels | Stereo | As recorded (2 are mono, which pans cleanly) |
+| Channels | Stereo | As recorded (10 are mono, which pans cleanly) |
 | Bitrate | 128 kbps | 96 kbps stereo, 64 kbps mono |
 | Loudness | -23 LUFS over the whole file | -18 LUFS during the loudest 0.4 s |
 | Peaks | At most -1.5 dB true peak | At most -1.5 dB true peak |
@@ -30,7 +30,7 @@ are the engine's job.
 
 **Loops play seamlessly as-is.** Each loop's end was crossfaded into its start. Each file also carries a little extra
 audio from either side of the loop point, marked to be skipped on playback, so the encoder can't add a click
-there. Play them with `loop = true` and no `loopStart` or `loopEnd`. Chrome decodes all 81 files to the exact
+there. Play them with `loop = true` and no `loopStart` or `loopEnd`. Chrome decodes all 90 files to the exact
 intended length; Firefox and Safari have not been tested.
 
 **Your six new loops** (village, city, tavern, meadow, marsh at night, wasteland) are the steadiest 3 minutes of each
