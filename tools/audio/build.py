@@ -43,6 +43,8 @@ M = {
   'Stormy Sea _ Thunder, Intense RPG Ambience _ 3 Hours [MG1E6sVbNYE] (mp3cut.net).mp3': ('coasts-oceans/stormy-sea', dict(xf=4.0)),
   'drone-dark-ambient-(dark05-the illusion of free will) [Qe_vKfCmTxQ] (mp3cut.net).mp3': ('layers/eerie/dark-drone', dict(xf=8.0)),  # slow swells: long crossfade
  }.items()},
+ # added 2026-12-07, Dragon Studio on Pixabay: 128 s of wind; the last 15 s are a fade-out, so they're left out
+ 'oneshots/dragon-studio-2026-12-07/dragon-studio-howling-wind-and-snow-515984.mp3': ('mountains-highlands/blizzard', dict(region=(0.0, 112.5), xf=6.0)),
 }
 meter = pyln.Meter(SR)
 def decode(p):

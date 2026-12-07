@@ -30,30 +30,34 @@ Last updated 2026-12-07.
    blacksmith). Two new one-shot folders: `nature/` and `people/`. Mugs clinking was dropped from the list.
 7. On 2026-12-07, added 7 loops the user found (mostly on YouTube) and cut to 3 minutes: farmyard, crickets (levelled 9 dB quieter on
    purpose), evening town, castle corridors, quiet tavern, stormy sea, dark drone. New layer folders: `layers/nature/`
-   and `layers/eerie/`.
+   and `layers/eerie/`. Dropped L7 calm desert and S25 laughter: `desert-wind` is the main loop for every desert.
+8. On 2026-12-07, added 26 Dragon Studio sounds from Pixabay: a blizzard loop and 25 one-shots. Three of them replace
+   the distorted `footsteps-distant`, `chains-drag` and `wind-gust` under the same names; the rest are new sounds or
+   second versions (wolves, dogs, cows, horse gallop, whales, creaks, ghosts, spider walking, grass, snow steps,
+   knocking, thunder). Three files were exact duplicates and were left out.
 
 ## Current state
-- **Library:** 115 sounds in `Audio/`, 48 loops and 67 one-shots. Details are in `Audio/README.md`.
+- **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.
 - **Local only, ignored by Git:**
   - `Audio-originals/` (143 MB): every file before processing, needed to process it again. It doesn't hold the 9 sounds
     found on 2026-12-06; their sources are linked in `Audio/CREDITS.md`. The 2026-12-07 sounds are in
-    `Audio-originals/oneshots/added-2026-12-07/` and `Audio-originals/loops/added-2026-12-07/`.
+    `Audio-originals/oneshots/added-2026-12-07/`, `Audio-originals/oneshots/dragon-studio-2026-12-07/` and
+    `Audio-originals/loops/added-2026-12-07/`.
   - `tools/audio/.venv` (375 MB): the Python environment for the processing scripts.
 
 ## Not done yet
-1. **2 sounds still to find, plus 9 replacements** (details and priorities in the shopping list): a calm desert
-   loop and a tavern laughter or cheer one-shot. Replacements: a better dragon roar, the 4 distorted one-shots, longer
-   versions of the short loops, and second versions of the most frequent one-shots. The user is looking for more
-   one-shots.
+1. **Nothing left to find.** Calm desert (`desert-wind` is the main desert loop instead), tavern laughter and mugs were
+   dropped. Open replacements (shopping list): a better dragon roar, `wolf-howl-distant` (distorted), longer versions of
+   the short loops, and second versions of raven, wooden door, owl and frog.
 2. **Credits for the older sounds:** the V1 sounds and the 6 hand-picked loops have no recorded source yet.
 3. **Known weak spots:** listed in `Audio/README.md`.
-   - Four one-shots have distortion in the original recording.
+   - `wolf-howl-distant` has distortion in the original recording.
    - `dragon-roar` is low quality.
-   - Some loops repeat quickly: `strong-wind` every 7 s, `waves-2` to `waves-4` every 11–13 s.
+   - Some loops repeat quickly: `strong-wind` every 7 s (`blizzard` can replace it), `waves-2` to `waves-4` every 11–13 s.
 4. **The V2 engine itself.** V1's `catalog.js` no longer matches the new names and folders. Its per-file volume values
    aren't needed, because all files are now levelled.
-5. **Browser testing:** Firefox and Safari haven't been tested. Chrome decodes all 115 files to the right length.
+5. **Browser testing:** Firefox and Safari haven't been tested. Chrome decodes all 138 files.
 
 ## Adding new sounds
 - **Your own finds:** drop the files into `Audio/` with a link to where each came from. They then get trimmed, levelled,

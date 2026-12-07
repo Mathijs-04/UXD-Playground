@@ -3,8 +3,7 @@
 Everything a complete soundscape needs for the 10 V2 locations, and what is still missing.
 ✅ = in the library now, ⬜ = still to find. Paths are relative to `Audio/`.
 
-**Still to find: 2 sounds** (1 loop, 1 one-shot), plus 9 replacements for weak files. One good file per item
-is enough. Many items serve several locations, so each appears only once under **To find**.
+**Still to find: nothing**, apart from replacements for weak files.
 
 **Priority:** 1 = the original list, needed to complete the 10 locations. 2 = find next. 3 = later, while the engine
 is being built. Items added on 2026-12-07 (L5 onwards, S17 onwards) are for the planned V2 controls: time of day,
@@ -12,17 +11,8 @@ weather, threat (with an Encounter build-up) and eeriness. Those controls aren't
 
 ## To find
 
-### Loops (1)
-| # | Sound | For | What it should contain | Priority |
-|---|---|---|---|---|
-| L7 | Calm desert | Deserts & Wastelands (calm end) | Still heat, a few insects, very little wind. Both current desert loops are wind | 3 |
-
-### One-shots (1)
-| # | Sound | Used in | Notes | Priority |
-|---|---|---|---|---|
-| S25 | Laughter or a cheer | Taverns | A short burst from a small group | 3 |
-
-Dropped on 2026-12-07: S15 mugs clinking.
+Nothing left to find. Dropped on 2026-12-07: S15 mugs clinking, L7 calm desert and S25 laughter or a cheer.
+`desert-wind` is the main loop for every desert scene, calm or dark.
 
 ### Done
 | # | Sound | Now in the library |
@@ -59,18 +49,38 @@ Dropped on 2026-12-07: S15 mugs clinking.
 | L6 | Stormy sea | `loops/coasts-oceans/stormy-sea` |
 | L8 | Ominous drone | `loops/layers/eerie/dark-drone` |
 
+### Extras added 2026-12-07 (Dragon Studio)
+R2, R4 and R5 are done: `footsteps-distant`, `chains-drag` and `wind-gust` were replaced by clean versions with the
+same names. These were added next to the existing sounds:
+
+| Sound | In the library | Fits |
+|---|---|---|
+| Blizzard (loop) | `loops/mountains-highlands/blizzard` | Mountains, any cold or stormy scene |
+| Bird chirp | `oneshots/birds/bird-chirp` | Forests, Plains |
+| Wolf howls | `oneshots/animals/wolf-howl-2`, `wolf-howl-3`, `wolf-pack-howl` | Forests, Mountains, Campsites |
+| Dog bark and howl | `oneshots/animals/dog-bark-2`, `dog-howl` | Towns, Plains, Campsites |
+| Cow herd | `oneshots/animals/cow-herd` | Plains |
+| Horse galloping | `oneshots/animals/horse-gallop` | Plains, Towns, Campsites |
+| Whale songs | `oneshots/animals/whale-song-2`, `whale-song-3` | Coasts (dark end) |
+| Beast growl | `oneshots/creatures/beast-growl-2` | Forests, Underground, Campsites, Deserts |
+| Giant spider walking | `oneshots/creatures/giant-spider-walk` | Forests, Underground |
+| Grass rustling | `oneshots/nature/rustle-grass` | Plains, Forests, Campsites |
+| Footsteps in snow | `oneshots/people/footsteps-snow` | Mountains |
+| Knocking on a door | `oneshots/objects/door-knock` | Towns, Taverns & Castles |
+| Creaks | `oneshots/spooky/floorboard-creak-2`, `creak-heavy`, `creak-wood-heavy` | Taverns & Castles, Underground, Coasts (ship) |
+| Ghost sounds | `oneshots/spooky/ghost-creepy`, `ghostly-tone` | Underground, Forests (dark end), Castles |
+| Haunting wind | `oneshots/weather/wind-haunting-2` | Mountains, Deserts, Underground |
+| Close thunder | `oneshots/weather/thunder-close-2` | Any outdoor location in a storm |
+
 ### Replacements, when you come across better files
 | # | Replaces | Why | Priority |
 |---|---|---|---|
 | R1 | `oneshots/creatures/dragon-roar` | Low quality (no sound above 12 kHz), and it's the sound players notice most | 2 |
-| R2 | `oneshots/spooky/footsteps-distant` | Distortion in the original recording | 3 |
 | R3 | `oneshots/animals/wolf-howl-distant` | Distortion in the original recording | 3 |
-| R4 | `oneshots/spooky/chains-drag` | Distortion in the original recording | 3 |
-| R5 | `oneshots/weather/wind-gust` | Distortion in the original recording | 3 |
-| R6 | `loops/mountains-highlands/strong-wind` | Repeats every 7 seconds; needs a longer recording | 3 |
+| R6 | `loops/mountains-highlands/strong-wind` | Repeats every 7 seconds. `blizzard` (106 s) can stand in for it | 3 |
 | R7 | `loops/coasts-oceans/waves-2` to `waves-4` | Repeat every 11–13 seconds; longer recordings | 3 |
 | R8 | `loops/underground-dungeons/cellar-drip` | Repeats every 19 seconds | 3 |
-| R9 | Second versions of raven, wooden door, owl, frog, wolf howl | Hearing the same one every few minutes gets noticeable. Keep the current file and add the new one | 3 |
+| R9 | Second versions of raven, wooden door, owl, frog | Hearing the same one every few minutes gets noticeable. Keep the current file and add the new one | 3 |
 
 ## Per location
 
@@ -89,11 +99,11 @@ Each location's loops run from calm to dark. Shared layers can be added to any o
 - **One-shots:** ✅ cow, ✅ rooster, ✅ quail, ✅ dog, ✅ cat, ✅ hawk, ✅ sheep, ✅ horse, ✅ horse and cart, ✅ rustling
 
 ### Mountains & Highlands
-- **Loops:** ✅ `mountain-peak`, ✅ `winter-wind`, ✅ `strong-wind`
+- **Loops:** ✅ `mountain-peak`, ✅ `winter-wind`, ✅ `strong-wind`, ✅ `blizzard`
 - **One-shots:** ✅ wind gust, ✅ wolf howl, ✅ dragon roar, ✅ hawk, ✅ raven, ✅ rockfall, ✅ sheep, ✅ heavy footsteps, ✅ goblin, ✅ wings
 
 ### Deserts & Wastelands
-- **Loops:** ⬜ L7 calm desert, ✅ `desert-wind`, ✅ `wasteland`
+- **Loops:** ✅ `desert-wind` (main loop for all desert scenes), ✅ `wasteland`
 - **One-shots:** ✅ wind gust, ✅ haunting wind, ✅ beast growl, ✅ snake rattle, ✅ raven, ✅ hawk, ✅ wings
 
 ### Coasts & Oceans
@@ -106,7 +116,7 @@ Each location's loops run from calm to dark. Shared layers can be added to any o
 
 ### Taverns & Castles
 - **Loops:** ✅ `tavern-quiet`, ✅ `tavern`, ✅ `castle-corridors`
-- **One-shots:** ✅ floorboard creak, ✅ cat, ✅ dog, ✅ wooden door, ✅ heavy door, ✅ guard footsteps, ✅ rat, ✅ whispers (castle), ⬜ S25 laughter
+- **One-shots:** ✅ floorboard creak, ✅ cat, ✅ dog, ✅ wooden door, ✅ heavy door, ✅ guard footsteps, ✅ rat, ✅ whispers (castle)
 - **Layers:** ✅ `torch`, ✅ `rain-on-roof`
 
 ### Campsites & Wilderness

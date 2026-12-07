@@ -1,6 +1,6 @@
 # Audio library
 
-115 sounds for the V2 fantasy soundscape generator: 48 loops and 67 one-shots. Processed on 2026-12-04, extended on
+138 sounds for the V2 fantasy soundscape generator: 49 loops and 89 one-shots. Processed on 2026-12-04, extended on
 2026-12-06 and 2026-12-07.
 Where sounds came from: `CREDITS.md`.
 
@@ -32,7 +32,7 @@ are the engine's job.
 
 **Loops play seamlessly as-is.** Each loop's end was crossfaded into its start. Each file also carries a little extra
 audio from either side of the loop point, marked to be skipped on playback, so the encoder can't add a click
-there. Play them with `loop = true` and no `loopStart` or `loopEnd`. Chrome decodes all 115 files to the exact
+there. Play them with `loop = true` and no `loopStart` or `loopEnd`. Chrome decodes all 138 files to the exact
 intended length; Firefox and Safari have not been tested.
 
 **Your six new loops** (village, city, tavern, meadow, marsh at night, wasteland) are the steadiest 3 minutes of each
@@ -70,17 +70,21 @@ They were left quieter instead:
 Turn these up in the engine if they disappear in the mix.
 
 ## Known issues that need a new recording to fix
-- **Clipping in the original recording:** `oneshots/spooky/footsteps-distant`, `oneshots/animals/wolf-howl-distant`,
-  `oneshots/spooky/chains-drag`, `oneshots/weather/wind-gust`. Turning them down stopped further clipping, but
-  distortion that was recorded can't be removed.
+- **Clipping in the original recording:** `oneshots/animals/wolf-howl-distant`. Turning it down stopped further
+  clipping, but distortion that was recorded can't be removed. (`footsteps-distant`, `chains-drag` and `wind-gust`
+  had the same problem and were replaced on 2026-12-07 by clean Dragon Studio versions with the same names.)
 - **Low quality source:** `oneshots/creatures/dragon-roar` was recorded at 24 kHz, so it has no sound above 12 kHz.
   The same goes for four sounds added on 2026-12-07, which came as 24 kHz MP3s: `creatures/goblin-death`,
   `people/horse-cart`, `nature/twig-snap` and `water/splash`. They may sound dull next to the others.
 - **Short loops that repeat audibly:** `strong-wind` (7 s), `waves-2` to `waves-4` (11–13 s), `cellar-drip` (19 s).
+  `mountains-highlands/blizzard` (106 s) is a longer wind loop that can stand in for `strong-wind`.
 - **Long one-shots that are really loops or sequences:** `shore-waves` (61 s), `wind-haunting` (43 s),
   `thunder-distant` (36 s), `footsteps-distant` (20 s), `horse-cart` (33 s), `rustle-branches` (23 s),
-  `blacksmith-hammer` (17 s). The last three are one event each (a cart passing, something moving through bushes,
-  a smith at work), so they were kept whole.
+  `blacksmith-hammer` (17 s), `rustle-grass` (52 s), `footsteps-snow` (14 s), `horse-gallop` (13 s). These are one
+  event each (a cart passing, something moving through bushes or grass, a smith at work, someone walking, a horse
+  riding by), so they were kept whole.
+- **Movement baked in:** `animals/horse-gallop` is an "8D" recording: the horse moves around the listener from left
+  to right. If the engine pans it as well, the two movements add up.
 - **Uneven loops:** `town-evening` is busy for about the first minute and near-silent from about 1:00 to 2:30,
   with swings of about 25 dB. `dark-drone` swells and fades by about 27 dB; it may come from a music track.
   Both loop without a click, but they won't sound steady.

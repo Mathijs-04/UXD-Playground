@@ -15,10 +15,10 @@ M = {  # old -> new (folder/name)
  **{f'birds/seagull-{i}.wav': f'birds/seagull-call-{i}' for i in range(1, 8)},
  'creatures/beast-growl.mp3': 'creatures/beast-growl', 'creatures/dragon-roar.mp3': 'creatures/dragon-roar', 'creatures/giant-spider.mp3': 'creatures/giant-spider',
  'creatures/sea-dragon-roar.mp3': 'creatures/sea-dragon-roar',
- 'spooky/chains-dragging.mp3': 'spooky/chains-drag', 'spooky/deep-sea-alien.mp3': 'spooky/deep-sea-alien', 'spooky/distant-footsteps.mp3': 'spooky/footsteps-distant',
+ 'spooky/deep-sea-alien.mp3': 'spooky/deep-sea-alien', 
  'spooky/floorboard-creak.mp3': 'spooky/floorboard-creak', 'spooky/ghostly-wail.mp3': 'spooky/ghost-wail',
  'water/shore-waves.mp3': 'water/shore-waves', **{f'water/wave-{i}.flac': f'water/wave-crash-{i}' for i in range(1, 5)},
- 'weather/distant-thunder.mp3': 'weather/thunder-distant', 'weather/haunting-wind.mp3': 'weather/wind-haunting', 'weather/wind-gust.mp3': 'weather/wind-gust',
+ 'weather/distant-thunder.mp3': 'weather/thunder-distant', 'weather/haunting-wind.mp3': 'weather/wind-haunting', 
  # added 2026-12-07, found by the user on Pixabay (sources in Audio/CREDITS.md)
  **{'added-2026-12-07/' + k: v for k, v in {
   'capaholiczsfx-creature-snarl-very-close-403154.mp3': 'creatures/snarl-close',
@@ -39,6 +39,36 @@ M = {  # old -> new (folder/name)
   'u_q2hb2391vb-thunder-clap-521194.mp3': 'weather/thunder-close',
   'universfield-heavy-walking-footsteps-352771.mp3': 'creatures/footsteps-heavy',
   'universfield-sheep-bleat-122256.mp3': 'animals/sheep-bleat',
+ }.items()},
+ # added 2026-12-07, Dragon Studio on Pixabay. The first three replace distorted V1 files of the same name
+ # (V1 originals: spooky/distant-footsteps.mp3, weather/wind-gust.mp3, spooky/chains-dragging.mp3).
+ # Not used, exact duplicates: horse-neigh-515279 (already added), giant-spider-walking-511319, werewolf-growl-511303.
+ **{'dragon-studio-2026-12-07/dragon-studio-' + k: v for k, v in {
+  'creepy-distant-footsteps-482883.mp3': 'spooky/footsteps-distant',
+  'gust-of-wind-511325.mp3': 'weather/wind-gust',
+  'heavy-chains-dragging-515264.mp3': 'spooky/chains-drag',
+  'bird-nature-sounds-487657.mp3': 'birds/bird-chirp',
+  'creepy-ghost-sound-487677.mp3': 'spooky/ghost-creepy',
+  'creepy-whale-song-sfx-494309.mp3': 'animals/whale-song-2',
+  'dog-barking-636730.mp3': 'animals/dog-bark-2',
+  'dog-howl-636728.mp3': 'animals/dog-howl',
+  'fast-knocking-494312.mp3': 'objects/door-knock',
+  'floorboard-creak-04-499661.mp3': 'spooky/floorboard-creak-2',
+  'footsteps-in-the-snow-499652.mp3': 'people/footsteps-snow',
+  'ghostly-tone-499659.mp3': 'spooky/ghostly-tone',
+  'giant-spider-walking-504034.mp3': 'creatures/giant-spider-walk',
+  'grass-being-rustled-504041.mp3': 'nature/rustle-grass',
+  'growl-of-the-beast-504021.mp3': 'creatures/beast-growl-2',
+  'haunting-whale-song-515260.mp3': 'animals/whale-song-3',
+  'haunting-wind-515270.mp3': 'weather/wind-haunting-2',
+  'heavy-creaking-515252.mp3': 'spooky/creak-heavy',
+  'heavy-wooden-creaking-sfx-515253.mp3': 'spooky/creak-wood-heavy',
+  'herd-of-cows-mooing-515267.mp3': 'animals/cow-herd',
+  'horse-galloping-nearby-8d-515255.mp3': 'animals/horse-gallop',
+  'howling-wolves-515977.mp3': 'animals/wolf-pack-howl',
+  'thunder-3-631459.mp3': 'weather/thunder-close-2',
+  'wolf-howl-1-631460.mp3': 'animals/wolf-howl-2',
+  'wolf-howl-4-631468.mp3': 'animals/wolf-howl-3',
  }.items()},
 }
 ONLY = sys.argv[3] if len(sys.argv) > 3 else ''   # optional: build only sources whose path starts with this, e.g. added-2026-12-07/
