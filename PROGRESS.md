@@ -1,4 +1,4 @@
-# Progress: V2 sound library
+# Progress: V2 sound library and engine
 
 Where the sound library for the V2 fantasy soundscape generator stands (D&D campaigns: layered loops plus random one-shots).
 Last updated 2026-12-07.
@@ -36,9 +36,20 @@ Last updated 2026-12-07.
    second versions (wolves, dogs, cows, horse gallop, whales, creaks, ghosts, spider walking, grass, snow steps,
    knocking, thunder). Three files were exact duplicates and were left out.
 
+9. On 2026-12-07, built sound engine V2 (`app/`), following `docs/ENGINE-V2-PLAN.md`:
+   - **Controls:** danger is split into Time (dawn, day, dusk, night), Weather, Threat and Eeriness. There's an Inside
+     toggle, and a plain admin page with every control, a mixer, test buttons and a live log.
+   - **Threat and distance:** Threat sets how close monsters sound: quieter, duller and wetter when far.
+   - **Hush:** wildlife goes 1.5–6 dB quieter before a monster.
+   - **Reverb:** comes from 8 acoustic spaces per location, generated in code.
+   - **Catalog and tests:** every one of the 138 sounds is tagged in `app/js/catalog.js`. 23 Node tests cover the
+     catalog and the rules.
+   - **Docs:** how it works and where to tune it is in `docs/ENGINE-V2.md`.
+
 ## Current state
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.
+- **Engine:** run `python -I tools/serve.py` and open http://localhost:8780/app/. Tests: `npm test`.
 - **Local only, ignored by Git:**
   - `Audio-originals/` (143 MB): every file before processing, needed to process it again. It doesn't hold the 9 sounds
     found on 2026-12-06; their sources are linked in `Audio/CREDITS.md`. The 2026-12-07 sounds are in
@@ -55,9 +66,11 @@ Last updated 2026-12-07.
    - `wolf-howl-distant` has distortion in the original recording.
    - `dragon-roar` is low quality.
    - Some loops repeat quickly: `strong-wind` every 7 s (`blizzard` can replace it), `waves-2` to `waves-4` every 11–13 s.
-4. **The V2 engine itself.** V1's `catalog.js` no longer matches the new names and folders. Its per-file volume values
-   aren't needed, because all files are now levelled.
-5. **Browser testing:** Firefox and Safari haven't been tested. Chrome decodes all 138 files.
+4. **Tune the V2 engine by ear.** It's built and checked by measurement, not yet by listening: distances, hush depth,
+   reverb amounts, how often sounds play and loop levels are first guesses (`docs/ENGINE-V2.md`, "Where to tune").
+5. **Browser testing:** Firefox and Safari haven't been tested. Chrome decodes all 138 files and runs the engine.
+6. **The real V2 interface and visuals.** The admin page is functional only. Later ideas from the plan: Encounter
+   button, saved scenes, share links, "DM is talking" button, sound board, travel mode, sound filters.
 
 ## Adding new sounds
 - **Your own finds:** drop the files into `Audio/` with a link to where each came from. They then get trimmed, levelled,

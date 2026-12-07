@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Soundscape V2 · Engine admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header>
+  <h1>Soundscape V2 <span>engine admin</span></h1>
+  <button id="play" class="primary">Play</button>
+  <button id="reroll" title="Choose the base loop and extra layer again">Reroll</button>
+  <label class="inline">Volume <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8"> <output for="volume"></output></label>
+  <span id="status"></span>
+</header>
+
+<main>
+  <section id="scene">
+    <h2>Scene</h2>
+    <label>Location <select id="loc"></select></label>
+    <label>Base loop <select id="base"></select></label>
+    <fieldset id="time"><legend>Time</legend></fieldset>
+    <fieldset id="weather"><legend>Weather</legend></fieldset>
+    <label>Threat <input type="range" id="threat" min="0" max="100" value="0"> <output for="threat"></output></label>
+    <label>Eeriness <input type="range" id="eerie" min="0" max="100" value="0"> <output for="eerie"></output></label>
+    <label class="check"><input type="checkbox" id="inside"> Inside <small id="insideNote">(tent, cabin or house)</small></label>
+  </section>
+
+  <section id="mixer">
+    <h2>Mixer</h2>
+    <div id="faders"></div>
+    <label>Activity <input type="range" id="activity" min="0" max="200" value="100"> <output for="activity"></output></label>
+    <h3>Play now</h3>
+    <div id="tests"></div>
+  </section>
+
+  <section id="now">
+    <h2>Now playing</h2>
+    <table><thead><tr><th>Slot</th><th>Loop</th><th>Level</th><th>Side</th></tr></thead><tbody id="loops"></tbody></table>
+    <dl id="facts"></dl>
+    <h3>One-shots per minute</h3>
+    <div id="rates"></div>
+  </section>
+
+  <section id="logbox">
+    <h2>Log <button id="clear" class="small">Clear</button></h2>
+    <ol id="log"></ol>
+  </section>
+</main>
+
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>
