@@ -19,7 +19,29 @@ M = {  # old -> new (folder/name)
  'spooky/floorboard-creak.mp3': 'spooky/floorboard-creak', 'spooky/ghostly-wail.mp3': 'spooky/ghost-wail',
  'water/shore-waves.mp3': 'water/shore-waves', **{f'water/wave-{i}.flac': f'water/wave-crash-{i}' for i in range(1, 5)},
  'weather/distant-thunder.mp3': 'weather/thunder-distant', 'weather/haunting-wind.mp3': 'weather/wind-haunting', 'weather/wind-gust.mp3': 'weather/wind-gust',
+ # added 2026-12-07, found by the user on Pixabay (sources in Audio/CREDITS.md)
+ **{'added-2026-12-07/' + k: v for k, v in {
+  'capaholiczsfx-creature-snarl-very-close-403154.mp3': 'creatures/snarl-close',
+  'chrysalyn-lone-guard-walking-on-wet-stone-street-victorian-era-night-ambience-577602.mp3': 'people/footsteps-guard',
+  'dragon-studio-dragon-flapping-wings-364476.mp3': 'creatures/wings-flap',
+  'dragon-studio-ghost-whisper-351569.mp3': 'spooky/ghost-whisper',
+  'dragon-studio-horse-neigh-515279.mp3': 'animals/horse-neigh',
+  'faespencer-vintage-blacksmith-hammer-484077.mp3': 'people/blacksmith-hammer',
+  'floraphonic-rocks-and-gravel-slide-2-204997.mp3': 'nature/rockfall',
+  'freesound_community-goblin-death-6729.mp3': 'creatures/goblin-death',
+  'freesound_community-horse-with-old-cart-27042.mp3': 'people/horse-cart',
+  'freesound_community-twig-snap-06-103634.mp3': 'nature/twig-snap',
+  'freesound_community-water-splash-102492.mp3': 'water/splash',
+  'sound_garage-rat-squeaks-1-fx-396297.mp3': 'animals/rat-squeak-1',
+  'sound_garage-rat-squeaks-4-fx-396298.mp3': 'animals/rat-squeak-2',
+  'tanweraman-branch-movement-high-quality-329006.mp3': 'nature/rustle-branches',
+  'tanweraman-leaves-rustle-03-329001.mp3': 'nature/rustle-leaves',
+  'u_q2hb2391vb-thunder-clap-521194.mp3': 'weather/thunder-close',
+  'universfield-heavy-walking-footsteps-352771.mp3': 'creatures/footsteps-heavy',
+  'universfield-sheep-bleat-122256.mp3': 'animals/sheep-bleat',
+ }.items()},
 }
+ONLY = sys.argv[3] if len(sys.argv) > 3 else ''   # optional: build only sources whose path starts with this, e.g. added-2026-12-07/
 def decode(p, ch):
     r = subprocess.run([FF, '-v', 'error', '-i', p, '-f', 'f32le', '-ac', str(ch), '-ar', str(SR), '-'], capture_output=True, check=True)
     return np.frombuffer(r.stdout, np.float32).reshape(-1, ch).astype(np.float64)
@@ -39,7 +61,8 @@ def limit(y, c):
 if __name__ == "__main__":
     out = []
     for src, dst in M.items():
-        p = os.path.join(SRC, 'oneshots', src); mono = is_mono(p); y = decode(p, 1 if mono else 2); n0 = len(y)
+        if not src.startswith(ONLY): continue
+        p =os.path.join(SRC, 'oneshots', src); mono = is_mono(p); y = decode(p, 1 if mono else 2); n0 = len(y)
         y = sosfiltfilt(butter(2, 20, 'hp', fs=SR, output='sos'), y, axis=0)                      # removes DC offset and rumble below 20 Hz
         a = np.abs(y).max(1); pk = a.max()
         on = np.flatnonzero(a > pk * 10 ** (-50 / 20)); s = max(0, on[0] - int(.01 * SR))

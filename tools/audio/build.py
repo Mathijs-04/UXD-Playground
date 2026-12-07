@@ -32,6 +32,17 @@ M = {
  'loops/weather/light-rain.mp3': 'layers/weather/light-rain', 'loops/weather/thunderstorm.mp3': 'layers/weather/thunderstorm',
  'loops/weather/fog.mp3': 'layers/weather/fog', 'loops/weather/morning-mist.mp3': 'layers/weather/morning-mist',
  'loops/water/stream.mp3': 'layers/water/stream', 'loops/water/waterfall.mp3': 'layers/water/waterfall', 'loops/fire/torch.mp3': 'layers/fire/torch',
+ # added 2026-12-07: 3-minute cuts the user made, with a 3 s fade at each end. fades = seconds to cut off each end
+ # (fade plus margin); target = loudness override in LUFS
+ **{'loops/added-2026-12-07/' + k: (d, dict(fades=3.5, **o)) for k, (d, o) in {
+  'Countryside Farms, Peasants, Medieval, Relaxing Ambience 1 Hour - Michael Ghelfi Studios (128k) (mp3cut.net).mp3': ('plains-farmlands/farmyard', dict(xf=4.0)),
+  'Cricket Sound Effect ANNOYING.mp3': ('layers/nature/crickets', dict(xf=4.0, target=-32.0)),   # kept quiet on purpose: shrill and tiring
+  'D&D Ambience - Evening Town [bSbYpFMNxLI] (mp3cut.net).mp3': ('towns-cities/town-evening', dict(xf=6.0)),
+  'Palace Corridors Castle Ambience 1 Hour - Michael Ghelfi Studios (128k) (mp3cut.net).mp3': ('taverns-castles/castle-corridors', dict(xf=4.0)),
+  'Quiet Tavern Innkeeper ASMR Ambience 1 Hour - Michael Ghelfi Studios (128k) (mp3cut.net).mp3': ('taverns-castles/tavern-quiet', dict(xf=4.0)),
+  'Stormy Sea _ Thunder, Intense RPG Ambience _ 3 Hours [MG1E6sVbNYE] (mp3cut.net).mp3': ('coasts-oceans/stormy-sea', dict(xf=4.0)),
+  'drone-dark-ambient-(dark05-the illusion of free will) [Qe_vKfCmTxQ] (mp3cut.net).mp3': ('layers/eerie/dark-drone', dict(xf=8.0)),  # slow swells: long crossfade
+ }.items()},
 }
 meter = pyln.Meter(SR)
 def decode(p):
@@ -62,6 +73,8 @@ for src, v in M.items():
             if best is None or sc < best[0]: best = (sc, s)
         s = best[1]; y = y[int(s * SR):int((s + seg) * SR)]; info.update(window=f'{s // 60}:{s % 60:02d}-{int(s + seg) // 60}:{int(s + seg) % 60:02d}')
     else: xf = o.get('xf', 2.0)
+    if 'fades' in o:
+        c = int(o['fades'] * SR); y = y[c:len(y) - c]; info.update(trimmed=f"{o['fades']}s each end")
     if o.get('trim_quiet'):
         e = env_db(y.mean(1), SR // 10); body = np.median(e); on = np.flatnonzero(e > body - 20)
         a, b = on[0] / 10, (on[-1] + 1) / 10; y = y[int(a * SR):int(b * SR)]; info.update(trimmed=f'{a:.1f}s start, {len(e) / 10 - b:.1f}s end')
@@ -71,7 +84,7 @@ for src, v in M.items():
     info['lowCorr'] = round(lfc, 2)
     if lfc < -0.5: y[:, 1] *= -1; info['polarity'] = 'right channel inverted back'
     y = loop_xfade(y, xf); info['xfade'] = xf
-    l0 = meter.integrated_loudness(y); gain = TARGET - l0; tp = true_peak(y); over = tp + gain - CEIL
+    l0 = meter.integrated_loudness(y); gain = o.get("target", TARGET) - l0; tp = true_peak(y); over = tp + gain - CEIL
     if over > MAXLIM: gain -= over - MAXLIM
     y = y * 10 ** (gain / 20); lim = 0.0
     c = 10 ** (CEIL / 20)
