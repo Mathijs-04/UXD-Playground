@@ -33,16 +33,11 @@ radios($('time'), 'time', TIMES, cap);
 radios($('weather'), 'weather', Object.keys(WEATHER), w => WEATHER[w].label);
 
 for (const name of Object.keys(FADERS)) {
-  const l = document.createElement('label');
+  const l = document.createElement('label'); l.className = 'row';
   l.innerHTML = `${cap(name === 'shots' ? 'other shots' : name)} <input type="range" min="0" max="150" value="${FADERS[name] * 100}" data-fader="${name}"> <output></output>`;
   $('faders').append(l);
 }
 $('faders').addEventListener('input', e => { engine.setFader(e.target.dataset.fader, e.target.value / 100); render(); });
-
-for (const [kind, label] of [['monster', 'Monster'], ['wildlife', 'Wildlife'], ['nature', 'Rustle / nature'], ['eerie', 'Eerie'], ['weather', 'Weather'], ['people', 'People']]) {
-  const b = document.createElement('button'); b.textContent = label; b.onclick = () => engine.trigger(kind);
-  $('tests').append(b);
-}
 
 $('loc').onchange = e => engine.set({ loc: e.target.value });
 $('base').onchange = e => engine.set({ base: e.target.value || null });
@@ -85,7 +80,7 @@ function render() {
   const order = { base: 0, extra: 1, weather: 2, time: 3, eerie: 4 };
   $('loops').innerHTML = st.loops.sort((a, b) => order[a.slot] - order[b.slot]).map(l =>
     `<tr class="${l.loading ? 'loading' : ''}"><td>${l.slot}</td><td>${l.id}${l.loading ? ' (loading)' : ''}</td><td class="num">${fmtDb(l.gainDb)}</td><td>${l.side === 'in' ? 'inside' : st.inside ? 'outside, muffled' : 'outside'}</td></tr>`
-  ).join('') || '<tr><td colspan="4">Nothing yet. Press Play.</td></tr>';
+  ).join('') || '<tr><td colspan="4" class="empty">Nothing yet. Press Play.</td></tr>';
 
   const sp = st.space;
   $('facts').innerHTML = [
@@ -103,4 +98,4 @@ function render() {
 engine.onChange = render;
 setInterval(() => { if (engine.playing) render(); }, 500);
 render();
-window.engine = engine;   // for poking around in the console
+window.engine = engine;   // for poking around in the console, e.g. engine.trigger('monster')

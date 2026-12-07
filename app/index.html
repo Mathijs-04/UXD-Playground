@@ -11,41 +11,41 @@
   <h1>Soundscape V2 <span>engine admin</span></h1>
   <button id="play" class="primary">Play</button>
   <button id="reroll" title="Choose the base loop and extra layer again">Reroll</button>
-  <label class="inline">Volume <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8"> <output for="volume"></output></label>
+  <label class="volume">Volume <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8"> <output for="volume"></output></label>
   <span id="status"></span>
 </header>
 
 <main>
-  <section id="scene">
-    <h2>Scene</h2>
-    <label>Location <select id="loc"></select></label>
-    <label>Base loop <select id="base"></select></label>
-    <fieldset id="time"><legend>Time</legend></fieldset>
-    <fieldset id="weather"><legend>Weather</legend></fieldset>
-    <label>Threat <input type="range" id="threat" min="0" max="100" value="0"> <output for="threat"></output></label>
-    <label>Eeriness <input type="range" id="eerie" min="0" max="100" value="0"> <output for="eerie"></output></label>
-    <label class="check"><input type="checkbox" id="inside"> Inside <small id="insideNote">(tent, cabin or house)</small></label>
-  </section>
+  <section id="settings">
+    <h2>Settings</h2>
 
-  <section id="mixer">
-    <h2>Mixer</h2>
+    <h3>Scene</h3>
+    <label class="row">Location <select id="loc"></select></label>
+    <label class="row">Base loop <select id="base"></select></label>
+    <div class="row"><span>Time</span><div class="pills" id="time"></div></div>
+    <div class="row"><span>Weather</span><div class="pills" id="weather"></div></div>
+    <label class="row">Threat <input type="range" id="threat" min="0" max="100" value="0"> <output for="threat"></output></label>
+    <label class="row">Eeriness <input type="range" id="eerie" min="0" max="100" value="0"> <output for="eerie"></output></label>
+    <label class="row">Inside <span class="check"><input type="checkbox" id="inside"> <small id="insideNote">(tent, cabin or house)</small></span></label>
+
+    <h3>Mixer</h3>
     <div id="faders"></div>
-    <label>Activity <input type="range" id="activity" min="0" max="200" value="100"> <output for="activity"></output></label>
-    <h3>Play now</h3>
-    <div id="tests"></div>
+    <label class="row">Activity <input type="range" id="activity" min="0" max="200" value="100"> <output for="activity"></output></label>
   </section>
 
-  <section id="now">
-    <h2>Now playing</h2>
-    <table><thead><tr><th>Slot</th><th>Loop</th><th>Level</th><th>Side</th></tr></thead><tbody id="loops"></tbody></table>
-    <dl id="facts"></dl>
-    <h3>One-shots per minute</h3>
-    <div id="rates"></div>
-  </section>
+  <section id="monitor">
+    <h2>Log</h2>
 
-  <section id="logbox">
-    <h2>Log <button id="clear" class="small">Clear</button></h2>
-    <ol id="log"></ol>
+    <h3>Now playing</h3>
+    <table><thead><tr><th>Slot</th><th>Loop</th><th class="num">Level</th><th>Side</th></tr></thead><tbody id="loops"></tbody></table>
+
+    <div class="split">
+      <dl id="facts"></dl>
+      <div><h4>One-shots per minute</h4><div id="rates"></div></div>
+    </div>
+
+    <h3>Events <button id="clear" class="small">Clear</button></h3>
+    <div class="logwrap"><ol id="log"></ol></div>
   </section>
 </main>
 

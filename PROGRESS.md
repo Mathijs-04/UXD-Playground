@@ -38,7 +38,7 @@ Last updated 2026-12-07.
 
 9. On 2026-12-07, built sound engine V2 (`app/`), following `docs/ENGINE-V2-PLAN.md`:
    - **Controls:** danger is split into Time (dawn, day, dusk, night), Weather, Threat and Eeriness. There's an Inside
-     toggle, and a plain admin page with every control, a mixer, test buttons and a live log.
+     toggle, and a plain dark admin page with every control and a log of what plays.
    - **Threat and distance:** Threat sets how close monsters sound: quieter, duller and wetter when far.
    - **Hush:** wildlife goes 1.5–6 dB quieter before a monster.
    - **Reverb:** comes from 8 acoustic spaces per location, generated in code.
@@ -50,6 +50,8 @@ Last updated 2026-12-07.
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.
 - **Engine:** run `python -I tools/serve.py` and open http://localhost:8780/app/. Tests: `npm test`.
+- **Screenshots:** after every bigger interface change, `node tools/screenshot.mjs <name>` saves one to
+  `screenshots/` (gitignored), for the project's visual history.
 - **Local only, ignored by Git:**
   - `Audio-originals/` (143 MB): every file before processing, needed to process it again. It doesn't hold the 9 sounds
     found on 2026-12-06; their sources are linked in `Audio/CREDITS.md`. The 2026-12-07 sounds are in

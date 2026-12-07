@@ -12,7 +12,7 @@ The admin page needs a local server: browsers won't load JavaScript modules or a
 ## Files
 | File | What it does |
 |---|---|
-| `app/index.html`, `app/admin.css`, `app/js/admin.js` | The admin page: every control, a live list of what plays, and a log |
+| `app/index.html`, `app/admin.css`, `app/js/admin.js` | The admin page: Settings on the left; on the right a Log panel with what plays now and every event |
 | `app/js/catalog.js` | All 138 sounds with their tags, the weathers, and the 10 locations |
 | `app/js/director.js` | Decides what plays. No audio code, so it's tested in Node |
 | `app/js/space.js` | The 8 acoustic spaces, generated in code, and the Inside filter |
@@ -21,6 +21,7 @@ The admin page needs a local server: browsers won't load JavaScript modules or a
 | `tests/catalog.test.js` | Every file exists and is used, every tag is valid, every location has loops and one-shots |
 | `tests/director.test.js` | The rules: no birds at night, monsters closer with Threat, a gentle hush, and more |
 | `tools/serve.py` | Local server with the right file types |
+| `tools/screenshot.mjs` | Saves a full-size screenshot of the page to `screenshots/` (gitignored) |
 
 ## Controls
 | Control | Effect |
@@ -33,7 +34,6 @@ The admin page needs a local server: browsers won't load JavaScript modules or a
 | Eeriness | `dark-drone` from 30 up, eerie one-shots from 20 up, longer and wetter reverb, eerie base loops |
 | Inside | Outdoor locations only: the outside is muffled, rain becomes rain on the roof, inside sounds (creaks, knocks) can play |
 | Mixer | Faders for bed, layers, wildlife one-shots, other one-shots and reverb; Activity scales how often one-shots come |
-| Play now | Plays a one-shot of a kind straight away, to test distance and the hush |
 
 ## How it decides
 **Loops** (`planLoops`). One base loop, plus layers that each have a reason:
@@ -80,7 +80,17 @@ because they already carry the sound of their place.
 | Loop levels | `gainDb` in `planLoops`, `trimDb` per loop in `catalog.js` |
 | Starting fader levels | `FADERS` in `engine.js` |
 
-Run `npm test` after a change: the tests catch broken tags and rules that no longer hold.
+Run `npm test` after a change: the tests catch broken tags and rules that no longer hold. To hear a one-shot
+straight away, type `engine.trigger('monster')` in the browser console (or `wildlife`, `nature`, `eerie`, `weather`,
+`people`).
+
+## Screenshots
+After every bigger interface change, save a screenshot for the project's visual history (the server must be running):
+```
+node tools/screenshot.mjs admin-layout       saves screenshots/<date>-admin-layout.png
+```
+It presses Play and waits 8 s so the log has content. Options: `--size 1440x900`, `--wait 12`, `--no-play`, and
+`--setup "engine.set({ time: 'night' })"` to set up a scene first. The `screenshots/` folder is not committed.
 
 ## Known limits
 - Only tested in Chrome (the built-in browser of the Claude app). Firefox and Safari still need a check.
