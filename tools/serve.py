@@ -27,7 +27,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
+    # On Windows this flag lets a second server share the port with one that's still running, and the old one keeps
+    # answering. Off there, so a second start fails with 'address in use' instead.
+    allow_reuse_address = os.name != 'nt'
 
 
 if __name__ == '__main__':
