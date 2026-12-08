@@ -85,6 +85,8 @@ Last updated 2026-12-07.
 5. **Browser testing:** Firefox and Safari haven't been tested. Chrome decodes all 138 files and runs the engine.
 6. **More interface.** Later ideas from the plan: Encounter button, saved scenes, share links, "DM is talking" button,
    sound board, travel mode, sound filters. New parts follow `STYLE.md`.
+7. **A background that reacts to the scene.** The wall's light follows time, weather, threat and eeriness. The plan is
+   in `docs/BACKGROUND-PLAN.md`.
 
 ## Adding new sounds
 - **Your own finds:** drop the files into `Audio/` with a link to where each came from. They then get trimmed, levelled,

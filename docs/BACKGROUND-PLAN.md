@@ -1,0 +1,118 @@
+# Plan: a background that reacts to the scene
+
+Status: planned, not started (2026-12-08). Read `STYLE.md` first: everything here has to follow it.
+
+## The idea
+**The same wall, different light.** The dressed stone wall behind the panel stays. Only its light and atmosphere change
+with the settings:
+- **Time** sets the colour and strength of the light.
+- **Weather** adds one thin layer: wet stone, fog, frost or lightning.
+- **Threat** brings a slow red glow in from the edges.
+- **Eeriness** cools and drains the colour, and lets pale wisps drift.
+
+Changes fade over a few seconds, like the audio, so the room seems to react rather than switch.
+
+It doesn't steal the show because the wall stays dark, blurred and behind the vignette. Only its *light* moves, and
+slowly. The panel stays the brightest and sharpest thing on the screen.
+
+## Rules so it fits the style
+These come on top of `STYLE.md`:
+1. **Same material model as the panel.** The wall is still rendered by `tools/ui-lab/slate2.py` from a height map. The
+   browser only relights it, with the same shading as `material.py`: diffuse, a little specular, ambient occlusion. It
+   must look like the same world as the panel, never like a CSS gradient.
+2. **The light stays in the top-left quadrant.** The panel's shadows are baked in for a top-left light. If the wall were
+   lit from the right at dusk, the two would contradict each other. Time changes the light's colour, strength and
+   height, and only shifts its direction a little within the top left. A torch or hearth may add a second, warm light
+   from the lower left.
+3. **Texture, not colour fields.** Every effect is a texture on the stone: rain runs along the mortar lines, frost
+   settles on the top edges of stones, fog is noise and not a flat haze. The grain layer stays on top of everything.
+4. **The panel wins.** These are hard limits, checked on screenshots:
+   - the average brightness of the background around the panel is at most about a third of the panel's;
+   - saturation is low everywhere except the threat glow, and that stays deep, dark red, never bright;
+   - the vignette and the blur stay.
+5. **Slow.** Light changes fade over 3–6 s. Lasting motion is slower than one cycle per 5 s (fog drift, threat pulse).
+   The exceptions are torch flicker, which is subtle, and lightning, which is a short flash and never more than one a
+   second.
+6. **Reduced motion.** With `prefers-reduced-motion`, the light still follows the settings but nothing moves: no drift,
+   no flicker, no particles. Lightning becomes a slow, gentle brightening.
+
+## How it works
+### Offline (Python)
+Extend `backdrop()` in `tools/ui-lab/slate2.py` to write maps instead of one lit picture:
+
+| File | Contents |
+|---|---|
+| `ui/img/wall-albedo.jpg` | stone colour without light |
+| `ui/img/wall-normal.png` | the normal map from the height field (RG = normal x/y), with ambient occlusion in B |
+| `ui/img/wall-masks.png` | R: paths where rain runs (along the mortar and down the stone faces). G: top edges of the stones, where frost and snow settle. B: deep crevices, where fog and darkness gather |
+| `ui/img/backdrop.jpg` | stays: the day look, as a fallback without WebGL |
+
+Size: 1600 × 1000, as now. It's shown blurred, so it doesn't need to be bigger.
+
+### In the browser
+- **`ui/backdrop.js`:** a small WebGL module, one full-screen quad and one fragment shader, with no library. It is
+  drawn at half resolution, so the blur comes free and the GPU load stays small.
+  - `init(canvas)` loads the maps.
+  - `setScene(settings, playing)` sets the target light from the mood table below.
+  - Every frame, the current light eases toward the target, which gives the fades.
+  - `flash(strength)` is for lightning.
+  - The vignette is drawn in the shader too, so `body::before` is only the fallback.
+- **`ui/scenes.js`:** the mood table, as plain data so it's easy to tune. Each time, weather, inside/underground state
+  and the threat and eeriness levels map to light colour, strength, height, ambient light, wetness, fog, frost and so on.
+- **`index.html`:** a `<canvas id="backdrop">` behind `.stage`. The `render()` function that exists now calls
+  `backdrop.setScene(...)`.
+- **`app/js/engine.js`:** a small addition, an `onShot` callback that reports each one-shot as it plays (id and
+  distance). Lightning uses it: on `thunder-close` and `thunder-far`, the background flashes. A close strike is bright
+  and immediate. A far one is dim, comes before the sound, and with an optional delay that grows with distance, like
+  real thunder.
+- **Frame rate:** at most 30 fps. It stops when the tab is hidden, and stops completely when nothing moves (stopped,
+  or reduced motion, with the fade finished).
+- **Fallback:** without WebGL, the static `backdrop.jpg` stays, as now.
+
+### When it's stopped
+The light still follows the settings, so you can see the mood you're setting up. But nothing moves until you press
+Play: the world is still. Pressing Play starts the drift and flicker. This ties the background to the sound.
+
+## The mood table (first guesses, tune by eye)
+| Setting | Light |
+|---|---|
+| Dawn | cool rose-grey, low and soft, a little haze |
+| Day | neutral warm white, higher. The reference look, close to the current wall |
+| Dusk | deep orange, low, long shadows in the mortar |
+| Night | dim blue-grey moonlight, plus a faint warm torch from the lower left |
+| Underground (no time) | only the torch: warm, low, a slow, subtle flicker |
+| Inside (shelter, tavern) | the time's light dims, as if through a window, and the warm torch or hearth light grows |
+| Clear | nothing extra |
+| Fog | blacks lifted a little, colour drained, slow noise drifting through, gathered in the crevices |
+| Rain | darker, wet stone with more gloss. Thin glints run down the rain-path mask |
+| Storm | rain, plus lightning flashes from the thunder sounds. Cold white, short, from the top left |
+| Snow | colder light, frost on the stones' top edges, a few slow flakes in front of the wall (very sparse) |
+| Threat 0→1 | a deep red glow rises from the bottom and edges, with a slow pulse (about 6 s) that is stronger at high threat |
+| Eeriness 0→1 | colour drains and turns cold violet-green. Pale wisps drift in the dark areas. At high eeriness the torch burns greener |
+
+## Steps
+1. **Lab prototype** (`lab/backdrop/`): the maps, the shader and time only, with a small debug bar to switch times.
+   Put it side by side with the current static wall.
+   **Check:** does it look like the same world as the panel? If it looks like an effect, stop and adjust before going on.
+2. **Inside, underground and the torch.**
+3. **Weather:** fog, rain and wet stone, snow and frost, then storm with the `onShot` hook for lightning.
+4. **Threat and eeriness.**
+5. **Into the real interface:** the canvas at `/`, the fallback, reduced motion, the frame-rate cap and pausing.
+   Add a "Background" section to `STYLE.md` with the rules above.
+6. **Check it:**
+   - Make a contact sheet: screenshots of about 20 setting combinations, using `tools/screenshot.mjs --setup
+     "engine.set({...})"`, put together on one image.
+   - For each one, check the "panel wins" limits, and do a squint test: with eyes half-closed, the panel stands out
+     first.
+   - Check CPU and GPU use while playing.
+   - Save a history screenshot.
+7. **Later, optional:** a few wall surfaces per location group, lit the same way: dressed stone (default), rough cave
+   rock (underground), dark timber (tavern). This shows *where* you are without needing a picture per location.
+
+## Open questions
+- Is the dressed stone wall the final surface, or should the table idea (wood or leather with a map edge) get the same
+  light treatment instead? The approach is the same either way: only the maps change.
+- Should far thunder delay the sound after the flash, as in reality? That needs a small change to how the engine
+  schedules those two sounds.
+- Is a few slow snowflakes in front of the wall too much? It's the only particle effect in the plan, and it can stay as
+  frost only.
