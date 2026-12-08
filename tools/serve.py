@@ -1,4 +1,4 @@
-"""Serves the project folder on http://localhost:8780 for the V2 admin page (open /app/).
+"""Serves the project folder on http://localhost:8780: the interface at /, the engine admin page at /admin/.
 
 Python's own http.server takes file types from the Windows registry, which can serve .js as text/plain and
 break JavaScript modules. This sets the types explicitly. Only listens on this computer.
@@ -17,8 +17,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def send_head(self):
         if any(part.startswith('.') for part in self.path.split('?')[0].split('/')):   # no .git or .claude
             self.send_error(404); return None
-        if self.path in ('/', '/index.html'):                                            # the admin page is the start page
-            self.send_response(302); self.send_header('Location', '/app/'); self.end_headers(); return None
         return super().send_head()
     def guess_type(self, path): return TYPES.get(os.path.splitext(path)[1].lower(), 'application/octet-stream')
     def end_headers(self):
@@ -34,5 +32,5 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 if __name__ == '__main__':
     with Server(('127.0.0.1', PORT), Handler) as s:
-        print(f'Serving {ROOT} on http://localhost:{PORT}/app/', flush=True)
+        print(f'Serving {ROOT} on http://localhost:{PORT}/ (admin: /admin/)', flush=True)
         s.serve_forever()

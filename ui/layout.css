@@ -1,0 +1,53 @@
+/* written by tools/ui-lab/slate2.py */
+.panel { width: 520px; height: 366px; }
+.key.k0 { left: 30px; top: 58px; width: 110px; height: 20px; }
+.key.k0::before { background-position: 0 -0px; }
+.key.k1 { left: 146px; top: 58px; width: 110px; height: 20px; }
+.key.k1::before { background-position: 0 -28px; }
+.key.k2 { left: 30px; top: 82px; width: 110px; height: 20px; }
+.key.k2::before { background-position: 0 -56px; }
+.key.k3 { left: 146px; top: 82px; width: 110px; height: 20px; }
+.key.k3::before { background-position: 0 -84px; }
+.key.k4 { left: 30px; top: 106px; width: 110px; height: 20px; }
+.key.k4::before { background-position: 0 -112px; }
+.key.k5 { left: 146px; top: 106px; width: 110px; height: 20px; }
+.key.k5::before { background-position: 0 -140px; }
+.key.k6 { left: 30px; top: 130px; width: 110px; height: 20px; }
+.key.k6::before { background-position: 0 -168px; }
+.key.k7 { left: 146px; top: 130px; width: 110px; height: 20px; }
+.key.k7::before { background-position: 0 -196px; }
+.key.k8 { left: 30px; top: 154px; width: 110px; height: 20px; }
+.key.k8::before { background-position: 0 -224px; }
+.key.k9 { left: 146px; top: 154px; width: 110px; height: 20px; }
+.key.k9::before { background-position: 0 -252px; }
+.key::before { background-size: 118px 280px; }
+.sock.s0 { left: 296px; top: 54px; width: 34px; height: 34px; }
+.sock.s0::before { background-position: -0px 0; }
+.sock.s1 { left: 344px; top: 54px; width: 34px; height: 34px; }
+.sock.s1::before { background-position: -42px 0; }
+.sock.s2 { left: 392px; top: 54px; width: 34px; height: 34px; }
+.sock.s2::before { background-position: -84px 0; }
+.sock.s3 { left: 440px; top: 54px; width: 34px; height: 34px; }
+.sock.s3::before { background-position: -126px 0; }
+.sock.s4 { left: 276px; top: 116px; width: 34px; height: 34px; }
+.sock.s4::before { background-position: -168px 0; }
+.sock.s5 { left: 322px; top: 116px; width: 34px; height: 34px; }
+.sock.s5::before { background-position: -210px 0; }
+.sock.s6 { left: 368px; top: 116px; width: 34px; height: 34px; }
+.sock.s6::before { background-position: -252px 0; }
+.sock.s7 { left: 414px; top: 116px; width: 34px; height: 34px; }
+.sock.s7::before { background-position: -294px 0; }
+.sock.s8 { left: 460px; top: 116px; width: 34px; height: 34px; }
+.sock.s8::before { background-position: -336px 0; }
+.sock::before { background-size: 378px 42px; }
+.varL { left: 24px; top: 206px; width: 20px; height: 20px; }
+.varField { left: 48px; top: 206px; width: 190px; height: 20px; }
+.varR { left: 242px; top: 206px; width: 20px; height: 20px; }
+.threat { left: 276px; top: 178px; width: 218px; height: 10px; }
+.eerie { left: 276px; top: 216px; width: 218px; height: 10px; }
+.volume { left: 28px; top: 290px; width: 186px; height: 8px; }
+.bolt { left: 368px; top: 283px; width: 64px; height: 22px; }
+.seal { left: 227px; top: 269px; width: 66px; height: 66px; }
+.arrow::before { background-size: 168px 28px; }
+.knob { width: 12px; height: 20px; }
+.bolt .slide { width: 11px; height: 11px; top: 5.5px; --from: 12.5px; --to: 40.5px; }

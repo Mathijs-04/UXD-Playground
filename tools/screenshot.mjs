@@ -4,7 +4,7 @@
 //   python -I tools/serve.py                         (in another terminal)
 //   node tools/screenshot.mjs admin-layout           -> screenshots/2026-12-07-admin-layout.png
 //
-// Options: --url <url> (default http://localhost:8780/app/), --size 1440x900, --wait <seconds> (default 8),
+// Options: --url <url> (default http://localhost:8780/, the admin is /admin/), --size 1440x900, --dpr 2 (sharper, like a 4K screen), --wait <seconds> (default 8),
 //          --no-play (don't press Play first), --setup "<js>" (run in the page before Play, e.g. "engine.set({time:'night'})").
 // Uses the installed Chrome (or Edge) headless, with sound muted. No packages needed: Node's own fetch and WebSocket.
 import { spawn } from 'node:child_process';
@@ -16,9 +16,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i < 0 ? def : args.splice(i, 2)[1]; };
-const url = opt('url', 'http://localhost:8780/app/');
+const url = opt('url', 'http://localhost:8780/');
 const [width, height] = opt('size', '1440x900').split('x').map(Number);
 const wait = Number(opt('wait', 8));
+const dpr = Number(opt('dpr', 1));
 const setup = opt('setup', '');
 const play = !args.includes('--no-play'); if (!play) args.splice(args.indexOf('--no-play'), 1);
 const name = (args[0] || 'screenshot').replace(/[^\w-]+/g, '-');
@@ -56,12 +57,12 @@ try {
   };
 
   await send('Page.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dpr, mobile: false });
   await send('Page.navigate', { url });
   for (let i = 0; i < 100 && !events.includes('Page.loadEventFired'); i++) await sleep(100);
   await sleep(500);
   if (setup) await run(setup);
-  if (play) await run(`document.getElementById('play')?.click()`);
+  if (play) await run(`(document.getElementById('play') || document.getElementById('seal'))?.click()`);
   await sleep(wait * 1000);
 
   const { data } = await send('Page.captureScreenshot', { format: 'png' });

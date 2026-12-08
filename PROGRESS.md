@@ -46,10 +46,22 @@ Last updated 2026-12-07.
      catalog and the rules.
    - **Docs:** how it works and where to tune it is in `docs/ENGINE-V2.md`.
 
+10. On 2026-12-08, made the V2 interface, "Slate & Gilt":
+   - **Look:** retro fantasy in the style of Baldur's Gate II and Diablo: carved slate, a bronze frame with verdigris,
+     gold-leaf lettering, ivy and moss. No AI images: every surface is rendered by a Python script
+     (`tools/ui-lab/slate2.py`) from height maps and materials, with an SVG grain on top.
+   - **Controls:** location keys, variant (Random or a chosen loop), time and weather sockets, threat and eeriness
+     gauges, volume, a door bolt you drag for Shelter, and a play seal. All wired to the real engine.
+   - **Routing:** the interface is at `/`, the engine admin page moved from `/app/` to `/admin/`.
+   - **Random:** now gives every fitting loop a fair chance and never picks the current one again.
+
 ## Current state
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.
-- **Engine:** run `python -I tools/serve.py` and open http://localhost:8780/app/. Tests: `npm test`.
+- **Interface and engine:** run `python -I tools/serve.py` and open http://localhost:8780/ for the interface, or
+  http://localhost:8780/admin/ for the engine admin page. Tests: `npm test`.
+- **Visual style:** the rules for the look are in `STYLE.md`. Its images are rendered by `tools/ui-lab/slate2.py` into
+  `ui/`; style tests are in `lab/` (http://localhost:8780/lab/).
 - **Screenshots:** after every bigger interface change, `node tools/screenshot.mjs <name>` saves one to
   `screenshots/` (gitignored), for the project's visual history.
 - **Local only, ignored by Git:**
@@ -71,8 +83,8 @@ Last updated 2026-12-07.
 4. **Tune the V2 engine by ear.** It's built and checked by measurement, not yet by listening: distances, hush depth,
    reverb amounts, how often sounds play and loop levels are first guesses (`docs/ENGINE-V2.md`, "Where to tune").
 5. **Browser testing:** Firefox and Safari haven't been tested. Chrome decodes all 138 files and runs the engine.
-6. **The real V2 interface and visuals.** The admin page is functional only. Later ideas from the plan: Encounter
-   button, saved scenes, share links, "DM is talking" button, sound board, travel mode, sound filters.
+6. **More interface.** Later ideas from the plan: Encounter button, saved scenes, share links, "DM is talking" button,
+   sound board, travel mode, sound filters. New parts follow `STYLE.md`.
 
 ## Adding new sounds
 - **Your own finds:** drop the files into `Audio/` with a link to where each came from. They then get trimmed, levelled,

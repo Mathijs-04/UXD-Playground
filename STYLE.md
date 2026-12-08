@@ -1,0 +1,92 @@
+# Visual style: Slate & Gilt
+
+The rules for how Soundscape V2 looks. Read this before changing the interface at `/` or adding anything to it.
+Most rules come from feedback on earlier attempts, so each one says why.
+
+## The idea
+A retro fantasy control panel, like the interfaces of Baldur's Gate II, Diablo, Divine Divinity and Morrowind. It is
+an old object: carved blue-grey slate in a bronze frame, with gold-leaf lettering, verdigris in the corners, and ivy
+and moss creeping in. It has been used for a long time, but it still works and is easy to read.
+
+Two things matter more than anything else:
+1. **It must not look like a modern web page.** Flat colour fields, rounded cards, plain geometric shapes, gradients
+   used as decoration and system fonts are what to avoid. The V1 interface (`Sound-Design` repository) is the example
+   of what this should *not* be.
+2. **It must stay clear.** Weathering is detail, not noise. When weathering and legibility conflict, legibility wins.
+
+## No AI images
+No generated images, anywhere. Every surface comes from code: `tools/ui-lab/slate2.py` renders it from height maps and
+materials with `tools/ui-lab/material.py`, then writes PNGs to `ui/img/`. Anything a person makes by hand is also fine.
+A new part is either drawn in that renderer, so it gets the same light, materials and wear, or made by hand.
+
+## How a page is built
+- **Pre-rendered panel, live controls on top.** The panel, the frame and every fixed word are one image
+  (`ui/img/panel.png`). Buttons, sockets, the seal, the bolt and the knobs are separate images, with one image per state
+  (normal, hover, on). Live elements are positioned absolutely on top of them, at coordinates from the layout table `L`
+  in `slate2.py`. The renderer writes `ui/layout.css` from that table, so never position things by hand in CSS.
+- **Design size 520 × 366 CSS px, shown at 1.5×.** Everything is drawn at this small size and scaled up as a whole
+  (`--k` in `index.html`). Images are rendered at 3× (`S = 3`), so they stay sharp on a 4K screen. Keep the design small
+  and intricate: a big panel looks empty and cheap.
+- **One light.** Light comes from the top left for every piece, with cast shadows, ambient occlusion, and specular on
+  metal. A new piece rendered any other way will look pasted on.
+- **Grain on top.** `ui/grain.css` lays animated SVG noise over the whole page. Keep it on every page.
+
+## Materials and colours
+| Material | Used for | Notes |
+|---|---|---|
+| Blue-grey slate | panel field, keys | cool and dark. All 10 location keys have the same tone (normalised in `key()`): different colours made them look like categories |
+| Bronze | frame, rims, arrows | warm and dark, with verdigris only in crevices and on frame edges |
+| Gold leaf (`LEAF`) | lettering, the "on" state | the brightest thing on the panel. Only words and selections get it |
+| Iron | the shelter bolt | dark grey, a little rust |
+| Glass | gauges | threat is red, eeriness is violet. These are the only saturated colours |
+| Gems | frame corners, divider | small red cabochons, as accents only |
+
+- **Verdigris stays on the frame.** The green copper tarnish belongs on frame edges and in crevices. On buttons it was
+  too much, so controls stay metallic (`patina()` strength about 0.3 or lower on controls).
+- **Vegetation is subtle.** Ivy comes in along the left frame and two corners, and moss along the bottom
+  (`vegetation()`). It stays on the frame and never covers a control or a word.
+- **Disabled is darker, not hidden.** A socket that doesn't apply (for example weather underground) keeps its place and
+  is shown dimmed (`brightness(.38) saturate(.3)`).
+
+## Lettering
+- **Fixed words are engraved in the image.** They use Bookman Old Style Bold (`BOOKOSB.TTF`) for labels and Perpetua
+  Titling (`PERTILI.TTF`) for the title. These are Windows fonts, so rendering needs Windows or a copy of the fonts.
+  Labels are in capitals with wide letter-spacing, about 10 px tall.
+- **Gold lettering must stay readable.** Weathering once ate whole strokes, so these rules apply:
+  - the leaf fills the cut almost flush (`level` about 0.8–0.85), so the cut walls don't shade thin strokes;
+  - a flat base glow (`glow`) keeps strokes that face away from the light from turning black;
+  - worn spots show dull old gold underneath (`base=WORN_GOLD`), never bare stone, so every letter keeps its shape.
+    Worn and bright gold differ only a little;
+  - drips, scratches, rust and patina are kept off the lettering (`keep_clear` in `panel()`).
+- **Live text** (the variant name and the numbers) uses Sorts Mill Goudy from Google Fonts. It is filled with a
+  gold-leaf texture (`background-clip: text`) and has a dark drop shadow, so it looks inlaid, not printed.
+  - **Use lining figures** (`font-variant-numeric: lining-nums`). The font's default old-style figures have uneven
+    heights: an 8 stood taller than its neighbours.
+- **No text selection** on the page. It is a control panel, not a document.
+
+## Words
+The old interface's wording sounded generated. Rules:
+- **Short, plain labels.** Use one or two words that name the thing: LOCATION, VARIANT, TIME OF DAY, WEATHER, THREAT,
+  EERINESS, VOLUME, SHELTER. No flavour text, no taglines, no "Choose your realm" and no "Summon the storm".
+- **Values are plain nouns:** Forest, Daylight Wood, Random, Outdoors. Location keys use one word.
+- **Icons where a word would be clumsy** (time and weather), drawn as simple engraved symbols. A symbol must be clear
+  on its own: Clear weather is a sun, because a star-like mark wasn't understood.
+- **The default state names what it does.** The variant default is "Random" and stays "Random" while it plays, without
+  the chosen loop in brackets.
+
+## Controls
+- **They behave like what they look like.** The shelter bolt looks like a lever you slide, so it can be dragged, and it
+  snaps to either end. Clicks and the keyboard work too.
+- **Every control works with the keyboard and has a label.** Use `role`, `aria-label`, `aria-checked` and
+  `aria-disabled`. Focus shows as a thin dotted gold outline.
+- **Hover is subtle:** a slightly brighter state image, never a colour flip.
+
+## Changing the look
+1. Edit `tools/ui-lab/slate2.py`. For a new control, add its rectangle to `L`, a render function and an entry in `PIECES`.
+2. Render: `python -I tools/ui-lab/slate2.py [piece ...]` writes `ui/img/` and `ui/layout.css`. The panel takes about
+   30 seconds.
+3. Look at it at real size, not just as a crop: `node tools/screenshot.mjs x --no-play --size 1000x700 --dpr 2`.
+   Check that every word reads at 100 % zoom.
+4. After a bigger visible change, save a screenshot for the project's history (`node tools/screenshot.mjs <name>`).
+
+Style experiments go in `lab/` (http://localhost:8780/lab/), not in the real interface.

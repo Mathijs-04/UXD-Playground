@@ -60,7 +60,10 @@ export function chooseBase(s, current = null, rng = Math.random) {
   const pool = baseCandidates(s);
   if (s.base && LOCATIONS[s.loc].base.includes(s.base)) return s.base;
   if (current && pool.includes(current) && moodDist(current, s) <= BASE_TOLERANCE) return current;
-  return pickWeighted(pool, id => 0.05 + gauss(moodDist(id, s), 0, 0.25), rng);
+  // Random: every variant that fits the time and weather can come up, with a slight lean toward the mood.
+  // When the current loop is being replaced, it isn't picked again.
+  const fresh = pool.filter(id => id !== current);
+  return pickWeighted(fresh.length ? fresh : pool, id => 0.6 + 0.4 * gauss(moodDist(id, s), 0, 0.3), rng);
 }
 
 /** An extra may play if it fits the time and isn't scarier than the settings (by more than 0.2). */

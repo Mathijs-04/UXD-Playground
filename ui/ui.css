@@ -1,0 +1,80 @@
+/* Slate & Gilt V2. Every surface and every fixed word is in the pre-rendered images (img/, made by
+   tools/ui-lab/slate2.py). This file only places click areas and the few live values on top. */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+html { -webkit-user-select: none; user-select: none; }   /* a control panel, not a document: no text selection */
+body { background: #060403; overflow: hidden; font-family: 'Sorts Mill Goudy', Georgia, serif; }
+body::before {
+  content: ''; position: fixed; inset: -20px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 48%, transparent 10%, rgba(0, 0, 0, .82) 70%), url(img/backdrop.jpg) center / cover no-repeat;
+  filter: blur(2px);
+}
+.stage { position: fixed; inset: 0; display: grid; place-items: center; }
+.panel {
+  position: relative; transform: scale(var(--k, 1));
+  background: url(img/panel.png) 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .8)) drop-shadow(0 2px 2px rgba(0, 0, 0, .9));
+}
+.panel > *, .panel [role="radiogroup"] > * { position: absolute; }
+.panel [role="radiogroup"] { display: contents; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+button { border: 0; padding: 0; margin: 0; background: none; cursor: pointer; }
+button:focus-visible { outline: 1px dotted rgba(255, 214, 140, .7); outline-offset: 1px; }
+
+/* pre-rendered pieces drawn by ::before, with 4px of shadow room around each */
+.key::before, .sock::before, .arrow::before { content: ''; position: absolute; inset: -4px; pointer-events: none; background-repeat: no-repeat; }
+.key::before { background-image: url(img/keys-normal.png); }
+.key:hover::before { background-image: url(img/keys-hover.png); }
+.key[aria-checked="true"]::before { background-image: url(img/keys-on.png); }
+.sock { border-radius: 50%; }
+.sock::before { background-image: url(img/sockets-normal.png); }
+.sock:hover::before { background-image: url(img/sockets-hover.png); }
+.sock[aria-checked="true"]::before { background-image: url(img/sockets-on.png); }
+.sock[aria-disabled="true"] { cursor: not-allowed; }
+.sock[aria-disabled="true"]::before { background-image: url(img/sockets-normal.png); filter: brightness(.38) saturate(.3); }
+
+.arrow::before { background-image: url(img/arrows.png); }
+.varL::before { background-position: 0 0; }
+.varL:hover::before { background-position: -28px 0; }
+.varL:active::before { background-position: -56px 0; }
+.varR::before { background-position: -84px 0; }
+.varR:hover::before { background-position: -112px 0; }
+.varR:active::before { background-position: -140px 0; }
+
+/* live values: gold leaf laid into the letters */
+.leaf {
+  background: url(img/goldleaf.png) 0 0 / 160px 24px; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .95)) drop-shadow(0 0 2px rgba(0, 0, 0, .6));
+  font-size: 14px; line-height: 1; white-space: nowrap;
+}
+.varField { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.varField .leaf { font-size: 14px; padding-top: 1px; }
+.num { left: 434px; width: 60px; text-align: right; font-size: 14px; }
+.leaf { font-variant-numeric: lining-nums; }   /* the font's default old-style figures have uneven heights */
+
+/* glass gauges */
+.gauge .fill { position: absolute; left: 2px; top: 2px; bottom: 2px; overflow: hidden; border-radius: 4px; transition: width .2s ease-out; }
+.gauge .fill img { display: block; width: 214px; height: 6px; }
+.gauge input, .volume input { position: absolute; inset: -6px 0; width: 100%; height: calc(100% + 12px); margin: 0; opacity: 0; cursor: ew-resize; }
+.gauge:has(input:focus-visible), .volume:has(input:focus-visible) { outline: 1px dotted rgba(255, 214, 140, .6); outline-offset: 3px; }
+
+/* volume knob riding in its groove */
+.knob { position: absolute; top: -6px; pointer-events: none; }
+.knob::before { content: ''; position: absolute; inset: -4px; background: url(img/knob.png) 0 0 / 100% 100% no-repeat; }
+
+/* the door bolt: an iron plate with a knob you can slide */
+.bolt { background: url(img/bolt-plate.png) 0 0 / 100% 100% no-repeat; cursor: grab; touch-action: none; }
+.bolt:active { cursor: grabbing; }
+.bolt:focus-visible { outline: 1px dotted rgba(255, 214, 140, .7); outline-offset: 2px; }
+.bolt .slide { position: absolute; left: var(--from); transition: left .16s cubic-bezier(.3, 1.4, .6, 1); }
+.bolt[aria-checked="true"] .slide { left: var(--to); }
+.bolt .slide.dragging { transition: none; }
+.bolt .slide::before { content: ''; position: absolute; inset: -4px; background: url(img/bolt-knob.png) 0 0 / 100% 100% no-repeat; }
+.bolt[aria-disabled="true"] { cursor: default; filter: brightness(.7); }
+
+/* the seal */
+.seal { border-radius: 50%; }
+.seal::before { content: ''; position: absolute; inset: -4px; background: url(img/seal-play.png) 0 0 / 100% 100% no-repeat; }
+.seal[aria-pressed="true"]::before { background-image: url(img/seal-pause.png); }
+.seal:hover::before { filter: brightness(1.1); }
+.seal:active { transform: translateY(1px); }

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Soundscape</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sorts+Mill+Goudy&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui/layout.css">
+<link rel="stylesheet" href="ui/ui.css">
+<link rel="stylesheet" href="ui/grain.css">
+</head>
+<body>
+<main class="stage">
+  <div class="panel" id="panel">
+    <h1 class="sr">Soundscape</h1>
+
+    <div role="radiogroup" aria-label="Location" id="keys"></div>
+
+    <button class="arrow varL" id="prev" aria-label="Previous variant"></button>
+    <div class="varField"><span class="leaf" id="variant">Random</span></div>
+    <button class="arrow varR" id="next" aria-label="Next variant"></button>
+
+    <div role="radiogroup" aria-label="Time of day" id="times"></div>
+    <div role="radiogroup" aria-label="Weather" id="weathers"></div>
+
+    <span class="num leaf" id="threatNum" style="top: 159px"></span>
+    <div class="threat gauge"><div class="fill" id="threatFill"><img src="ui/img/gauge-threat.png" alt=""></div>
+      <input type="range" id="threat" min="0" max="100" aria-label="Threat"></div>
+    <span class="num leaf" id="eerieNum" style="top: 197px"></span>
+    <div class="eerie gauge"><div class="fill" id="eerieFill"><img src="ui/img/gauge-eerie.png" alt=""></div>
+      <input type="range" id="eerie" min="0" max="100" aria-label="Eeriness"></div>
+
+    <div class="volume"><span class="knob" id="knob"></span>
+      <input type="range" id="volume" min="0" max="100" aria-label="Volume"></div>
+
+    <div class="bolt" id="bolt" role="switch" tabindex="0" aria-checked="false" aria-label="Indoors"><span class="slide" id="slide"></span></div>
+    <button class="seal" id="seal" aria-pressed="false" aria-label="Play"></button>
+  </div>
+</main>
+
+<script type="module">
+import { LOCATIONS } from './app/js/catalog.js';
+import { Engine } from './app/js/engine.js';
+
+const $ = id => document.getElementById(id);
+const engine = new Engine({ audioBase: 'Audio/' });
+window.engine = engine;
+engine.set({ weather: 'fog', threat: 0.45, eerie: 0.2 });   // starts at day (the engine's default) with a little mood
+
+const NAMES = {
+  'forest-day': 'Daylight Wood', 'forest-clearing': 'Clearing', 'forest-pine': 'Pinewood', 'forest-autumn': 'Autumn Wood',
+  rainforest: 'Rainforest', 'forest-enchanted': 'Enchanted Wood', 'forest-night': 'Wood at Night', 'forest-spooky': 'Haunted Wood',
+  lake: 'Lake', swamp: 'Swamp', 'marsh-night': 'Marsh at Night', meadow: 'Meadow', farmyard: 'Farmyard',
+  'summer-evening': 'Summer Evening', 'mountain-peak': 'High Peak', 'winter-wind': 'Winter Wind', blizzard: 'Blizzard',
+  'desert-wind': 'Desert Wind', 'waves-1': 'Shore I', 'waves-2': 'Shore II', 'waves-3': 'Shore III', 'waves-4': 'Shore IV',
+  'stormy-sea': 'Stormy Sea', village: 'Village', city: 'City', 'town-evening': 'Town at Evening', tavern: 'Tavern',
+  'tavern-quiet': 'Quiet Tavern', 'castle-corridors': 'Castle Halls', campfire: 'Campfire', bonfire: 'Bonfire',
+  embers: 'Embers', dungeon: 'Dungeon', cavern: 'Cavern', 'cellar-drip': 'Cellar', 'underground-river': 'Underground River',
+};
+const LOC_IDS = Object.keys(LOCATIONS);
+const TIMES = ['dawn', 'day', 'dusk', 'night'];
+const WEATHERS = ['clear', 'fog', 'rain', 'storm', 'snow'];
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+function make(parent, cls, label, onclick, role = 'radio') {
+  const b = document.createElement('button');
+  b.className = cls; b.setAttribute('role', role); b.setAttribute('aria-label', label); b.onclick = onclick;
+  parent.append(b); return b;
+}
+const keys = LOC_IDS.map((id, i) => make($('keys'), `key k${i}`, LOCATIONS[id].label, () => engine.set({ loc: id, base: null })));
+const times = TIMES.map((t, i) => make($('times'), `sock s${i}`, cap(t), () => engine.set({ time: t })));
+const weathers = WEATHERS.map((w, i) => make($('weathers'), `sock s${i + 4}`, cap(w), e => {
+  if (e.currentTarget.getAttribute('aria-disabled') !== 'true') engine.set({ weather: w });
+}));
+
+// Variant: Random, then each of the location's loops. Stepping onto Random picks a new one straight away.
+function step(dir) {
+  const s = engine.state().settings, list = [null, ...LOCATIONS[s.loc].base];
+  const next = list[(list.indexOf(s.base ?? null) + dir + list.length) % list.length];
+  engine.set({ base: next });
+  if (next === null) engine.reroll();
+}
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('threat').oninput = e => { engine.set({ threat: e.target.value / 100 }); paintGauges(); };
+$('eerie').oninput = e => { engine.set({ eerie: e.target.value / 100 }); paintGauges(); };
+$('volume').oninput = e => { engine.setVolume(e.target.value / 100); render(); };
+// Shelter: a door bolt. Drag the knob along its slot (or click, or use the keyboard); it snaps to either end.
+const bolt = $('bolt'), slide = $('slide');
+const boltLocked = () => !!LOCATIONS[engine.state().settings.loc].indoor;
+const setInside = v => { if (!boltLocked()) engine.set({ inside: v }); render(); };
+let drag = null;
+bolt.addEventListener('pointerdown', e => {
+  if (boltLocked()) return;
+  const cs = getComputedStyle(slide), from = parseFloat(cs.getPropertyValue('--from')), to = parseFloat(cs.getPropertyValue('--to'));
+  drag = { x0: e.clientX, from, to, start: slide.offsetLeft, moved: false, scale: bolt.getBoundingClientRect().width / bolt.offsetWidth };
+  bolt.setPointerCapture(e.pointerId); slide.classList.add('dragging');
+});
+bolt.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = (e.clientX - drag.x0) / drag.scale;
+  if (Math.abs(dx) > 2) drag.moved = true;
+  slide.style.left = Math.min(drag.to, Math.max(drag.from, drag.start + dx)) + 'px';
+});
+bolt.addEventListener('pointerup', () => {
+  if (!drag) return;
+  const { from, to, moved } = drag; drag = null; slide.classList.remove('dragging');
+  const inside = moved ? slide.offsetLeft > (from + to) / 2 : bolt.getAttribute('aria-checked') !== 'true';
+  slide.style.left = ''; setInside(inside);
+});
+bolt.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setInside(bolt.getAttribute('aria-checked') !== 'true'); }
+  if (e.key === 'ArrowRight') setInside(true);
+  if (e.key === 'ArrowLeft') setInside(false);
+});
+$('seal').onclick = async () => {
+  if (engine.playing) engine.stop(); else await engine.start();
+  render();
+};
+
+function paintGauges() {
+  for (const k of ['threat', 'eerie']) {
+    const v = +$(k).value;
+    $(k + 'Fill').style.width = `${v}%`;
+    $(k + 'Num').textContent = v;
+  }
+}
+
+function render() {
+  const st = engine.state(), s = st.settings, L = LOCATIONS[s.loc];
+  keys.forEach((b, i) => b.setAttribute('aria-checked', LOC_IDS[i] === s.loc));
+  times.forEach((b, i) => { b.setAttribute('aria-checked', TIMES[i] === s.time); b.setAttribute('aria-disabled', !!L.timeless); });
+  // A location with no weather to choose (underground) greys out every socket, Clear too; the engine still uses clear.
+  const noWeather = L.weathers.length < 2;
+  weathers.forEach((b, i) => {
+    b.setAttribute('aria-checked', !noWeather && WEATHERS[i] === s.weather);
+    b.setAttribute('aria-disabled', noWeather || !L.weathers.includes(WEATHERS[i]));
+  });
+  $('variant').textContent = s.base ? NAMES[s.base] : 'Random';
+  if (document.activeElement !== $('threat')) $('threat').value = Math.round(s.threat * 100);
+  if (document.activeElement !== $('eerie')) $('eerie').value = Math.round(s.eerie * 100);
+  paintGauges();
+  $('volume').value = Math.round(st.volume * 100);
+  $('knob').style.left = `calc(${st.volume} * (100% - 16px) + 2px)`;
+  const inside = !!(L.indoor || s.inside);
+  $('bolt').setAttribute('aria-checked', inside); $('bolt').setAttribute('aria-disabled', !!L.indoor);
+  $('seal').setAttribute('aria-pressed', st.playing); $('seal').setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
+}
+engine.onChange = render;
+setInterval(() => { if (engine.playing) render(); }, 1000);
+render();
+
+// 1.5x the design size (the images are rendered at 3x, so this stays sharp); smaller only if the window is
+function fit() { $('panel').style.setProperty('--k', Math.min(1.5, (innerWidth - 24) / 520, (innerHeight - 24) / 366)); }
+addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>

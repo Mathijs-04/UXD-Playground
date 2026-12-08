@@ -1,7 +1,7 @@
 // Connects the admin page to the engine. Plain DOM, no framework.
-import { LOCATIONS, WEATHER, TIMES, LOOPS } from './catalog.js';
-import { SPACES } from './space.js';
-import { Engine, FADERS } from './engine.js';
+import { LOCATIONS, WEATHER, TIMES, LOOPS } from '../app/js/catalog.js';
+import { SPACES } from '../app/js/space.js';
+import { Engine, FADERS } from '../app/js/engine.js';
 
 const $ = id => document.getElementById(id);
 const logEl = $('log');

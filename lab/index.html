@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; min-height: 100vh; background: #0c0a08; color: #cbbd9b; font: 17px/1.5 Georgia, serif; display: grid; place-items: center; }
+  main { max-width: 760px; padding: 40px 24px; }
+  h1 { font-weight: normal; letter-spacing: .08em; color: #e6d6a8; }
+  ul { list-style: none; padding: 0; display: grid; gap: 18px; }
+  a { display: grid; grid-template-columns: 260px 1fr; gap: 18px; align-items: center; color: inherit; text-decoration: none;
+      padding: 10px; border: 1px solid #3a3226; background: #15110d; }
+  a:hover { border-color: #8a7550; background: #1c1712; }
+  img { width: 260px; height: 160px; object-fit: cover; display: block; }
+  b { display: block; color: #e6d6a8; font-weight: normal; font-size: 20px; margin-bottom: 4px; }
+  p { margin: 0; }
+  footer { margin-top: 24px; font-size: 14px; color: #85785e; }
+</style>
+<link rel="stylesheet" href="../ui/grain.css">
+</head>
+<body>
+<main>
+  <h1>Soundscape V2 &middot; UI lab</h1>
+  <p>Small style tests, not the real interface. Every surface is a pre-rendered image made by the scripts in
+     <code>tools/ui-lab/</code>; the text and controls on top are live.</p>
+  <ul>
+    <li><a href="../"><img src="../ui/img/panel.png" alt=""><span><b>V2 &middot; Slate &amp; Gilt</b> (now the real interface)
+      The full control set at a smaller size: location keys, variant, time and weather sockets, threat and eeriness gauges,
+      volume, a door bolt for shelter and the play seal. Wired to the real sound engine.</span></a></li>
+    <li><a href="slate/"><img src="slate/img/panel.png" alt=""><span><b>V1 &middot; Slate &amp; Gilt</b>
+      The first test: carved blue-grey slate in a bronze frame, gilt plaque and seal, stone keys, glass gauges.</span></a></li>
+  </ul>
+  <footer>Rebuild the images: <code>python -I tools/ui-lab/slate2.py</code> (V2, writes <code>ui/</code>) and <code>python -I tools/ui-lab/slate.py</code> (V1)</footer>
+</main>
+</body>
+</html>

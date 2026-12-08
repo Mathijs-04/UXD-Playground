@@ -4,15 +4,16 @@ How the V2 engine works, how to run it, and where to tune it. The reasoning behi
 
 ## Running it
 ```
-python -I tools/serve.py        then open http://localhost:8780/app/
+python -I tools/serve.py        then open http://localhost:8780/ (the interface) or /admin/
 npm test                        or: node --test tests/*.test.js
 ```
-The admin page needs a local server: browsers won't load JavaScript modules or audio from a `file://` page.
+Both pages need a local server: browsers won't load JavaScript modules or audio from a `file://` page.
 
 ## Files
 | File | What it does |
 |---|---|
-| `app/index.html`, `app/admin.css`, `app/js/admin.js` | The admin page: Settings on the left; on the right a Log panel with what plays now and every event |
+| `index.html`, `ui/` | The interface at `/`: pre-rendered images made by `tools/ui-lab/slate2.py`, live controls on top. Its rules are in `STYLE.md` |
+| `admin/index.html`, `admin/admin.css`, `admin/admin.js` | The admin page at `/admin/`: Settings on the left; on the right a Log panel with what plays now and every event |
 | `app/js/catalog.js` | All 138 sounds with their tags, the weathers, and the 10 locations |
 | `app/js/director.js` | Decides what plays. No audio code, so it's tested in Node |
 | `app/js/space.js` | The 8 acoustic spaces, generated in code, and the Inside filter |
