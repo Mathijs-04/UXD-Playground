@@ -1,7 +1,8 @@
-// The audio side: loops, one-shots, acoustic spaces, the hush and the limiter.
-// What plays is decided in director.js; this file only makes it sound.
+// The audio side: loops, one-shots, acoustic spaces, the hush, the music test and the limiter.
+// What plays is decided in director.js and music.js; this file only makes it sound.
 import { LOOPS, SHOTS, LOCATIONS } from './catalog.js';
 import * as D from './director.js';
+import * as M from './music.js';
 import { SPACES, SHELTER, impulse, eerieStep, wetBoost } from './space.js';
 import { Buffers } from './buffers.js';
 
@@ -11,10 +12,11 @@ const DRIFT = [150, 300];       // seconds between swaps of the extra layer
 const MIN_GAP = 2.5;            // seconds between one-shots, at least
 const SIDES = ['out', 'in'];
 const GROUPS = ['bed', 'layers', 'wildlife', 'shots'];
+const SOLO_S = 30;              // seconds that Solo music mutes the ambience
 const db = x => Math.pow(10, x / 20);
 const rand = (a, b) => a + Math.random() * (b - a);
 
-export const FADERS = { bed: 1, layers: 1, wildlife: 0.7, shots: 0.7, reverb: 1 };
+export const FADERS = { bed: 1, layers: 1, wildlife: 0.7, shots: 0.7, reverb: 1, music: 0.32 };   // music: -10 dB under the bed
 
 /** Two convolvers that crossfade, so a change of space doesn't jump. */
 class Space {
@@ -56,6 +58,9 @@ export class Engine {
     this.shotState = { now: 0, recent: [], lastPlayed: {}, lastFile: {}, hushUntil: 0 };
     this.history = [];            // recent one-shots, for the admin page
     this.hush = { depthDb: 0, until: 0 };
+    // the music test: off until engine.set({ music: true })
+    this.music = { on: false, layers: new Map(), busyUntil: 0, last: null, recent: [], phrase: null, duckUntil: 0, loaded: false };
+    this.solo = false;
     this.onChange = () => {};
     this.onShot = () => {};       // ({ id, kind, dist, side, flash }) as a one-shot starts; flash is 0..1 for lightning
   }
@@ -73,11 +78,20 @@ export class Engine {
     this.master = ctx.createGain(); this.master.gain.value = 0;
     this.master.connect(this.limiter); this.limiter.connect(this.vol); this.vol.connect(ctx.destination);
 
-    // outside world -> shelter filter (open when outside) -> master; inside -> master
+    // all ambience passes one gain, so Solo music can mute it
+    this.amb = ctx.createGain(); this.amb.connect(this.master);
+    // outside world -> shelter filter (open when outside) -> ambience; inside -> ambience
     this.shelterLp = ctx.createBiquadFilter(); this.shelterLp.type = 'lowpass'; this.shelterLp.frequency.value = 20000; this.shelterLp.Q.value = 0.5;
     this.shelterGain = ctx.createGain();
-    this.shelterLp.connect(this.shelterGain); this.shelterGain.connect(this.master);
-    this.bus = { out: this.shelterLp, in: this.master };
+    this.shelterLp.connect(this.shelterGain); this.shelterGain.connect(this.amb);
+    this.bus = { out: this.shelterLp, in: this.amb };
+
+    // music: on/off fade -> fader -> duck -> master. It skips the Inside filter, the spaces and distance:
+    // it isn't a sound in the scene, and its own reverb is baked into the files.
+    this.musicGain = ctx.createGain(); this.musicGain.gain.value = 0;
+    this.musicFader = ctx.createGain(); this.musicFader.gain.value = this.faders.music;
+    this.musicDuck = ctx.createGain();
+    this.musicGain.connect(this.musicFader); this.musicFader.connect(this.musicDuck); this.musicDuck.connect(this.master);
 
     // group faders per side; wildlife one-shots pass a hush gain
     this.groups = {}; this.wildHush = {};
@@ -124,6 +138,9 @@ export class Engine {
     const old = [...this.loops.values()]; this.loops.clear(); this.current = {};
     setTimeout(() => old.forEach(l => { try { l.src.stop(); } catch {} this.buffers.release(LOOPS[l.id].file); }), 4000);
     this._endHush(true);
+    clearTimeout(this.phraseTimer);
+    if (this.music.on) { this.music.on = false; this.musicGain.gain.setTargetAtTime(0, t, 0.6); this._stopMusicLater(4); }
+    if (this.solo) this.soloMusic(false);
     this.log('info', 'Stop');
     this.onChange();
   }
@@ -151,6 +168,7 @@ export class Engine {
     this.faders[name] = D.clamp(v, 0, 1.5);
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
+    if (name === 'music') { this.musicFader.gain.setTargetAtTime(v, t, 0.05); return; }
     for (const side of SIDES) {
       if (name === 'reverb') this.revReturn[side].gain.setTargetAtTime(v, t, 0.05);
       else this.groups[side][name].gain.setTargetAtTime(v, t, 0.05);
@@ -200,6 +218,7 @@ export class Engine {
     this.buffers.prune(pool, 'oneshots/');
     this.buffers.preload(pool);
     if (prev && (prev.loc !== s.loc || prev.activity !== s.activity || prev.threat !== s.threat)) this._scheduleShot();
+    this._applyMusic();
     this.onChange();
   }
 
@@ -207,6 +226,7 @@ export class Engine {
     const parts = [];
     for (const k of ['loc', 'time', 'weather', 'inside', 'base']) if (a[k] !== b[k]) parts.push(`${k}: ${a[k]} → ${b[k]}`);
     for (const k of ['threat', 'eerie']) if (a[k] !== b[k]) parts.push(`${k} ${Math.round(b[k] * 100)}`);
+    if (!!a.music !== !!b.music) parts.push(`music ${b.music ? 'on' : 'off'}`);
     return parts.join(', ') || 'update';
   }
 
@@ -291,6 +311,7 @@ export class Engine {
     const lead = (p.hush ? p.hush.lead : 0.05) + thunderDelay;
     const at = ctx.currentTime + lead;
     if (p.hush) this._startHush(p.hush, at + buf.duration / r.rate);
+    if (def.flash) this._duckMusic(at - 0.3, at + buf.duration / r.rate);              // thunder comes through the music
 
     const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = r.rate;
     const env = ctx.createGain(), dur = buf.duration / r.rate;
@@ -332,6 +353,7 @@ export class Engine {
     };
     for (const side of SIDES) apply(this.wildHush[side].gain, 1);
     for (const rec of this.loops.values()) if (rec.hush) apply(rec.hush.gain, LOOPS[rec.id].wildlife);
+    this._duckMusic(t, until);                                                            // and the music steps back too
     clearTimeout(this.hushTimer);
     this.hushTimer = setTimeout(() => this._endHush(), (until - t + h.release) * 1000);
   }
@@ -342,9 +364,122 @@ export class Engine {
       const t = this.ctx.currentTime;
       const params = [...SIDES.map(side => this.wildHush[side].gain), ...[...this.loops.values()].filter(l => l.hush).map(l => l.hush.gain)];
       for (const g of params) { g.cancelScheduledValues(t); g.setTargetAtTime(1, t, 0.5); }
+      this._hold(this.musicDuck.gain, t); this.musicDuck.gain.setTargetAtTime(1, t, 0.5); this.music.duckUntil = 0;
     }
     this.hush = { depthDb: 0, until: 0 };
     this.shotState.hushUntil = 0;
+    this.onChange();
+  }
+
+  // ------------------------------------------------------------ music (the music test, docs/MUSIC-TEST-PLAN.md)
+  /** Stops a param where it is now, so a new ramp starts from the value you hear. */
+  _hold(param, t) { if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(t); else param.cancelScheduledValues(t); }
+
+  _layerLevel(name, gainDb) { return gainDb === M.SILENT ? 0 : db(gainDb + M.LAYERS[name].trimDb); }
+
+  /** Follows the settings: on or off, and how loud each layer is. Layer changes glide. */
+  _applyMusic() {
+    if (!this.playing) return;
+    const s = this.settings, t = this.ctx.currentTime, on = M.musicOn(s);
+    if (on !== this.music.on) {
+      this.music.on = on;
+      this._hold(this.musicGain.gain, t);
+      this.musicGain.gain.setTargetAtTime(on ? 1 : 0, t, M.FADE_S / 4);                // 98% of the way in 4 s
+      this.log('music', on ? 'Music on' : 'Music off');
+      if (on) this._startMusic();
+      else { clearTimeout(this.phraseTimer); this._stopMusicLater(M.FADE_S + 1); }
+    }
+    if (!on) return;
+    const g = M.musicLayers(s);
+    for (const [name, rec] of this.music.layers) if (rec.gain) rec.gain.gain.setTargetAtTime(this._layerLevel(name, g[name]), t, M.GLIDE_S);
+    this._schedulePhrase();                                                               // the rates may have changed
+  }
+
+  _startMusic() {
+    clearTimeout(this.music.stopTimer);
+    if (!this.music.loaded) {                                                             // the first time: load the phrases in the background
+      this.music.loaded = true;
+      this.buffers.preload(Object.values(M.POOLS).flatMap(p => p.ids.map(M.phraseFile)));
+    }
+    for (const name of Object.keys(M.LAYERS)) if (!this.music.layers.has(name)) this._startLayer(name);
+    this._schedulePhrase();
+  }
+
+  async _startLayer(name) {
+    const rec = { name, loading: true }; this.music.layers.set(name, rec);
+    let buf;
+    try { buf = await this.buffers.get(M.LAYERS[name].file); }
+    catch (e) { this.log('error', `music ${name}: ${e.message}`); this.music.layers.delete(name); return; }
+    if (this.music.layers.get(name) !== rec || !this.playing) return;
+    const ctx = this.ctx, src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = buf; src.loop = true;
+    gain.gain.value = this._layerLevel(name, M.musicLayers(this.settings)[name]);
+    src.connect(gain); gain.connect(this.musicGain);
+    src.start(0, Math.random() * buf.duration);
+    Object.assign(rec, { src, gain, loading: false });
+    this.onChange();
+  }
+
+  /** After the fade out, stop the layers (the files stay loaded, so turning music on again is instant). */
+  _stopMusicLater(seconds) {
+    clearTimeout(this.music.stopTimer);
+    this.music.stopTimer = setTimeout(() => {
+      if (this.music.on) return;
+      for (const rec of this.music.layers.values()) { try { rec.src?.stop(); rec.src?.disconnect(); rec.gain?.disconnect(); } catch {} }
+      this.music.layers.clear(); this.music.phrase = null; this.music.busyUntil = 0;
+      this.onChange();
+    }, seconds * 1000);
+  }
+
+  _schedulePhrase() {
+    clearTimeout(this.phraseTimer);
+    if (!this.playing || !this.music.on) return;
+    const wait = M.phraseDelay(this.settings, { now: this.ctx.currentTime, busyUntil: this.music.busyUntil });
+    if (wait === null) return;                                                            // no phrases now; a settings change reschedules
+    this.phraseTimer = setTimeout(() => this._playPhrase(), wait * 1000);
+  }
+
+  /** Plays a phrase now: the next by the rules, or one from the given pool (for testing in the console). */
+  async playPhrase(pool = null) {
+    if (!this.playing || !this.music.on) return;
+    const m = this.music, ctx = this.ctx;
+    const pick = pool ? { pool, id: M.pickPhrase(pool, m) } : M.nextPhrase(this.settings, m);
+    if (!pick?.id) return;
+    m.busyUntil = ctx.currentTime + 30;                                                   // reserved while it loads
+    let buf;
+    try { buf = await this.buffers.get(M.phraseFile(pick.id)); }
+    catch (e) { this.log('error', `music ${pick.id}: ${e.message}`); m.busyUntil = 0; this._schedulePhrase(); return; }
+    if (!this.playing || !m.on) { m.busyUntil = 0; return; }
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = buf; gain.gain.value = db(M.POOLS[pick.pool].trimDb);
+    src.connect(gain); gain.connect(this.musicGain);
+    src.start();
+    src.onended = () => { try { src.disconnect(); gain.disconnect(); } catch {} };
+    m.busyUntil = ctx.currentTime + buf.duration;
+    m.last = pick.id; m.recent = [...m.recent.filter(x => x !== pick.id), pick.id].slice(-4);
+    m.phrase = { ...pick, until: m.busyUntil };
+    this.log('music', `music: ${pick.id}${pool ? ' · test' : ''}`);
+    this._schedulePhrase();
+    this.onChange();
+  }
+  _playPhrase() { return this.playPhrase(); }
+
+  /** Turns the music down by DUCK_DB from `from` until `until` (a close monster, thunder). Overlaps don't stack. */
+  _duckMusic(from, until) {
+    if (!this.musicDuck) return;
+    const g = this.musicDuck.gain, t = this.ctx.currentTime;
+    this.music.duckUntil = Math.max(this.music.duckUntil, until);
+    this._hold(g, t);
+    g.setTargetAtTime(db(M.DUCK_DB), Math.max(t, from), 0.7);
+    g.setTargetAtTime(1, this.music.duckUntil, 2);
+  }
+
+  /** Mutes the ambience for SOLO_S seconds, to hear the music on its own. */
+  soloMusic(on = !this.solo) {
+    this.solo = on; clearTimeout(this.soloTimer);
+    if (this.amb) this.amb.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.3);
+    if (on) this.soloTimer = setTimeout(() => this.soloMusic(false), SOLO_S * 1000);
+    this.log('music', on ? `Solo music: ambience muted for ${SOLO_S} s` : 'Ambience back');
     this.onChange();
   }
 
@@ -358,6 +493,18 @@ export class Engine {
       hush: this.hush.until > t ? { depthDb: this.hush.depthDb, left: this.hush.until - t } : null,
       rates: D.rates(this.settings), history: this.history, buffers: this.buffers?.size ?? 0,
       location: LOCATIONS[this.settings.loc],
+      music: this._musicState(t),
+    };
+  }
+
+  _musicState(t) {
+    const m = this.music, g = M.musicLayers(this.settings);
+    return {
+      on: m.on, solo: this.solo, ducked: m.duckUntil > t,
+      layers: Object.keys(M.LAYERS).map(name => ({ name, gainDb: g[name] === M.SILENT ? null : g[name] + M.LAYERS[name].trimDb,
+                                                   loading: !!m.layers.get(name)?.loading, playing: m.layers.has(name) })),
+      phrase: m.phrase && m.phrase.until > t ? { ...m.phrase, left: m.phrase.until - t } : null,
+      last: m.last, rates: M.phraseRates(this.settings),
     };
   }
 }

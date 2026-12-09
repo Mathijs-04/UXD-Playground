@@ -31,6 +31,11 @@
     <h3>Mixer</h3>
     <div id="faders"></div>
     <label class="row">Activity <input type="range" id="activity" min="0" max="200" value="100"> <output for="activity"></output></label>
+
+    <h3>Music <small class="test">test</small></h3>
+    <label class="row">Music <span class="check"><input type="checkbox" id="music"> <small id="musicNote">(off by default; follows Threat and Eeriness)</small></span></label>
+    <label class="row">Level <input type="range" id="musicLevel" min="0" max="150" value="32" data-fader="music"> <output for="musicLevel"></output></label>
+    <div class="row"><span></span><span class="check"><button id="solo" title="Mutes the ambience for 30 s, to hear the music on its own">Solo music</button></span></div>
   </section>
 
   <section id="monitor">

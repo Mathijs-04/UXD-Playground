@@ -12,6 +12,7 @@ loops/
   layers/weather/  layers/water/  layers/fire/  layers/nature/  layers/eerie/     extras that fit on top of any location
 oneshots/
   animals/  birds/  creatures/  nature/  objects/  people/  spooky/  water/  weather/
+music/        the music test (docs/MUSIC-TEST-PLAN.md): 3 loops and 16 phrases, synthesised by tools/music/render.py
 ```
 Loops are sorted by location. One-shots are sorted by type, because most of them are used in several locations.
 `nature/` holds twigs, rustling and rockfall; `people/` holds sounds of people at work or on the move.
@@ -26,6 +27,9 @@ Every file is Ogg Opus at 48 kHz. Names are lowercase words joined by hyphens.
 | Bitrate | 128 kbps | 96 kbps stereo, 64 kbps mono |
 | Loudness | -23 LUFS over the whole file | -18 LUFS during the loudest 0.4 s |
 | Peaks | At most -1.5 dB true peak | At most -1.5 dB true peak |
+
+The music follows the same rules: its loops are -23 LUFS and loop like the others, its phrases -18 LUFS in their
+loudest 0.4 s. They are rendered, not processed, so to change them edit and run `tools/music/render.py`.
 
 Equal loudness means the engine's own per-file `gain` values from V1 are no longer needed. Distance and mixing
 are the engine's job.

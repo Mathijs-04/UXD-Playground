@@ -19,10 +19,13 @@ Both pages need a local server: browsers won't load JavaScript modules or audio 
 | `app/js/director.js` | Decides what plays. No audio code, so it's tested in Node |
 | `app/js/space.js` | The 8 acoustic spaces, generated in code, and the Inside filter |
 | `app/js/buffers.js` | Loads and decodes files, and lets go of them |
-| `app/js/engine.js` | The Web Audio side: loops, one-shots, reverb, the hush, the limiter |
+| `app/js/engine.js` | The Web Audio side: loops, one-shots, reverb, the hush, the music bus, the limiter |
+| `app/js/music.js` | The music test: which music layers play how loud, when phrases come. No audio code |
+| `tools/music/render.py`, `check.py` | Synthesise the music into `Audio/music/`, and measure it (`docs/MUSIC-TEST-PLAN.md`) |
 | `tests/catalog.test.js` | Every file exists and is used, every tag is valid, every location has loops and one-shots |
 | `tests/director.test.js` | The rules: no birds at night, monsters closer with Threat, a gentle hush, and more |
-| `tools/serve.py` | Local server with the right file types |
+| `tests/music.test.js` | The music rules: silent when off, layers only rise with the mood, no calm phrases above Threat 0.7 |
+| `tools/serve.py` | Local server with the right file types. An optional port: `tools/serve.py 8781` |
 | `tools/screenshot.mjs` | Saves a full-size screenshot of the page to `screenshots/` (gitignored) |
 
 ## Controls
@@ -36,6 +39,7 @@ Both pages need a local server: browsers won't load JavaScript modules or audio 
 | Eeriness | `dark-drone` from 30 up, eerie one-shots from 20 up, longer and wetter reverb, eerie base loops |
 | Inside | Outdoor locations only: the outside is muffled, rain becomes rain on the roof, inside sounds (creaks, knocks) can play |
 | Mixer | Faders for bed, layers, wildlife one-shots, other one-shots and reverb; Activity scales how often one-shots come |
+| Music (admin page only, a test) | Off by default. On: a calm bed, plus a tense layer from Threat 25 and an eerie layer from Eeriness 25, with phrases on top. Level fader, and Solo music to mute the ambience for 30 s |
 
 **Hooks for the page:** `engine.onChange()` runs after every change. `engine.onShot({ id, kind, dist, side, flash })`
 runs as each one-shot starts; `flash` (0–1) is set for thunder, which the background shows as lightning. Thunder
@@ -68,6 +72,12 @@ within their own range. Other sounds are spread across their range. A farther so
 - wildlife one-shots and each loop's animal share are turned down by 1.5–6 dB, depending on how close it is.
 
 Overlapping hushes take the deepest, not the sum.
+
+**Music** (`music.js`, a test: `docs/MUSIC-TEST-PLAN.md`). It has its own bus into the master, skipping the Inside
+filter, the spaces and distance; its reverb is baked into the files. `engine.set({ music: true })` fades it in over
+4 s. Layer levels follow Threat and Eeriness with a 3 s glide. Phrases come one at a time, at least 8 s apart, never
+the same twice in a row. During a hush or thunder the music drops 3 dB. The files load only when music is first
+turned on. Location and weather don't change it. `engine.playPhrase('calm')` plays one now (or `'tense'`, `'eerie'`).
 
 **Spaces.** Every location has an outside and an inside space. Outside sounds use the outside space and pass the
 Inside filter (900 Hz, −6 dB) when the listener is inside. Inside sounds use the inside space. Loops get no reverb,

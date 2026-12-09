@@ -1,7 +1,7 @@
 # Progress: V2 sound library and engine
 
 Where the sound library for the V2 fantasy soundscape generator stands (D&D campaigns: layered loops plus random one-shots).
-Last updated 2026-12-07.
+Last updated 2026-12-09.
 
 ## Decisions
 - **10 locations:** Forests & Woodlands, Wetlands & Swamps, Plains & Farmlands, Mountains & Highlands, Deserts & Wastelands,
@@ -96,7 +96,11 @@ Last updated 2026-12-07.
 4. **Tune the V2 engine by ear.** It's built and checked by measurement, not yet by listening: distances, hush depth,
    reverb amounts, how often sounds play and loop levels are first guesses (`docs/ENGINE-V2.md`, "Where to tune").
 5. **Browser testing:** Firefox and Safari haven't been tested. Chrome decodes all 138 files and runs the engine.
-6. **More interface.** Later ideas from the plan: Encounter button, saved scenes, share links, "DM is talking" button,
+6. **Music test: waiting for a listen.** Built on 2026-12-09 (`docs/MUSIC-TEST-PLAN.md`): synthesised music in D minor
+   that follows Threat and Eeriness, switched on from the admin page only. Measured, not yet heard. Listening sheet:
+   `docs/MUSIC-TEST-LISTENING.md`. Decided on 2026-12-09: committed, but it stays on the admin page only until
+   it's clear whether music should be part of the soundscape. Known: `dark-drone` sits about a third of a semitone above B, out of tune with the music's D minor.
+7. **More interface.** Later ideas from the plan: Encounter button, saved scenes, share links, "DM is talking" button,
    sound board, travel mode, sound filters. New parts follow `STYLE.md`.
 
 ## Adding new sounds

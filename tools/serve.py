@@ -2,12 +2,12 @@
 
 Python's own http.server takes file types from the Windows registry, which can serve .js as text/plain and
 break JavaScript modules. This sets the types explicitly. Only listens on this computer.
-Run from the project root: python -I tools/serve.py
+Run from the project root: python -I tools/serve.py   (or add a port: python -I tools/serve.py 8781)
 """
-import http.server, os, socketserver
+import http.server, os, socketserver, sys
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-PORT = 8780
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8780
 TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
          '.json': 'application/json', '.ogg': 'audio/ogg', '.md': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml'}
 

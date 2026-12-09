@@ -2,6 +2,9 @@
 
 Where each sound came from, for sounds whose source is known.
 
+Everything in `music/` is synthesised by `tools/music/render.py` (numpy and scipy, fixed seed). No outside sources:
+no samples, recordings or impulse responses.
+
 | File | Original | Author | Licence | Changes |
 |---|---|---|---|---|
 | `oneshots/objects/church-bell.ogg` | [Church Clock Strikes 5](https://freesound.org/s/219048/), via the FSD50K dataset | JarredGibb | [CC0 1.0](http://creativecommons.org/publicdomain/zero/1.0/) (public domain) | First 9 seconds, faded out, levelled, converted to Ogg Opus |
