@@ -1,6 +1,6 @@
 # Sound engine V2
 
-How the V2 engine works, how to run it, and where to tune it. The reasoning behind it is in `ENGINE-V2-PLAN.md`.
+How the V2 engine works, how to run it, and where to tune it.
 
 ## Running it
 ```
@@ -13,7 +13,7 @@ Both pages need a local server: browsers won't load JavaScript modules or audio 
 | File | What it does |
 |---|---|
 | `index.html`, `ui/` | The interface at `/`: pre-rendered images made by `tools/ui-lab/slate2.py`, live controls on top. Its rules are in `STYLE.md` |
-| `ui/backdrop.js`, `ui/scenes.js` | The wall behind the panel, relit live by the settings (`docs/BACKGROUND-PLAN.md`) |
+| `ui/backdrop.js`, `ui/scenes.js` | The wall behind the panel, relit live by the settings (rules: `STYLE.md`, "Background") |
 | `ui/sfx.js`, `ui/sfx/` | The panel's own click sounds, synthesised by `tools/ui-sounds/render.py` (rules: `STYLE.md`, "Sound of the panel") |
 | `admin/index.html`, `admin/admin.css`, `admin/admin.js` | The admin page at `/admin/`: Settings on the left; on the right a Log panel with what plays now and every event |
 | `app/js/catalog.js` | All 138 sounds with their tags, the weathers, and the 10 locations |

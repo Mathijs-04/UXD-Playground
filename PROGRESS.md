@@ -36,7 +36,7 @@ Last updated 2026-12-09.
    second versions (wolves, dogs, cows, horse gallop, whales, creaks, ghosts, spider walking, grass, snow steps,
    knocking, thunder). Three files were exact duplicates and were left out.
 
-9. On 2026-12-07, built sound engine V2 (`app/`), following `docs/ENGINE-V2-PLAN.md`:
+9. On 2026-12-07, built sound engine V2 (`app/`):
    - **Controls:** danger is split into Time (dawn, day, dusk, night), Weather, Threat and Eeriness. There's an Inside
      toggle, and a plain dark admin page with every control and a log of what plays.
    - **Threat and distance:** Threat sets how close monsters sound: quieter, duller and wetter when far.
@@ -55,7 +55,7 @@ Last updated 2026-12-09.
    - **Routing:** the interface is at `/`, the engine admin page moved from `/app/` to `/admin/`.
    - **Random:** now gives every fitting loop a fair chance and never picks the current one again.
 
-11. On 2026-12-09, made the background react to the scene (`docs/BACKGROUND-PLAN.md`):
+11. On 2026-12-09, made the background react to the scene:
    - **Wall:** the original stone wall, rendered as maps by `slate2.py` and relit live in WebGL 2 (`ui/backdrop.js`,
      mood table in `ui/scenes.js`). By default it looks exactly like the static wall, which stays without WebGL 2.
    - **What changes, all subtly:** the tone per time of day, a faint upright window patch indoors, slightly wet stone

@@ -2,7 +2,7 @@
 // (tools/ui-lab/slate2.py, wall()); this shades them with the same light model as tools/ui-lab/material.py
 // (ambient + 1.25 x diffuse, cast shadows marched over the height map, a little specular, the renderer's 1.15 gamma)
 // and then lays the old torch glow and vignette over them. With the default scene it looks like the static wall
-// (ui/img/backdrop.jpg). Every setting only nudges that: the settings are in scenes.js. Plan: docs/BACKGROUND-PLAN.md.
+// (ui/img/backdrop.jpg). Every setting only nudges that: the settings are in scenes.js. Rules: STYLE.md, "Background".
 
 const VERT = `#version 300 es
 in vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }`;
