@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="ui/grain.css">
 </head>
 <body>
+<canvas id="backdrop" aria-hidden="true"></canvas>
 <main class="stage">
   <div class="panel" id="panel">
     <h1 class="sr">Soundscape</h1>
@@ -43,10 +44,16 @@
 <script type="module">
 import { LOCATIONS } from './app/js/catalog.js';
 import { Engine } from './app/js/engine.js';
+import { createBackdrop } from './ui/backdrop.js';
+import { sceneFor } from './ui/scenes.js';
 
 const $ = id => document.getElementById(id);
 const engine = new Engine({ audioBase: 'Audio/' });
 window.engine = engine;
+// the wall behind the panel: its light follows the settings (ui/scenes.js); without WebGL 2 the static wall stays
+let backdrop = null;
+try { backdrop = createBackdrop($('backdrop')); } catch (e) { console.warn('backdrop:', e); }
+engine.onShot = e => { if (e.flash) backdrop?.flash(e.flash); };
 engine.set({ weather: 'fog', threat: 0.45, eerie: 0.2 });   // starts at day (the engine's default) with a little mood
 
 const NAMES = {
@@ -146,6 +153,7 @@ function render() {
   $('knob').style.left = `calc(${st.volume} * (100% - 16px) + 2px)`;
   const inside = !!(L.indoor || s.inside);
   $('bolt').setAttribute('aria-checked', inside); $('bolt').setAttribute('aria-disabled', !!L.indoor);
+  backdrop?.setScene(sceneFor(s, L), st.playing);
   $('seal').setAttribute('aria-pressed', st.playing); $('seal').setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
 }
 engine.onChange = render;

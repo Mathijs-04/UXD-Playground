@@ -9,6 +9,10 @@ body::before {
   background: radial-gradient(ellipse at 50% 48%, transparent 10%, rgba(0, 0, 0, .82) 70%), url(img/backdrop.jpg) center / cover no-repeat;
   filter: blur(2px);
 }
+/* the live wall (ui/backdrop.js) fades in over the static one once its maps have loaded */
+#backdrop { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: blur(1.5px);
+            opacity: 0; transition: opacity 1.2s ease-out; }
+#backdrop.ready { opacity: 1; }
 .stage { position: fixed; inset: 0; display: grid; place-items: center; }
 .panel {
   position: relative; transform: scale(var(--k, 1));

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI lab · Background</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../ui/grain.css">
+<style>
+  html, body { height: 100%; margin: 0; background: #060403; overflow: hidden; }
+  #backdrop { position: fixed; inset: 0; width: 100%; height: 100%; filter: blur(1.5px); }
+  #old { position: fixed; inset: -20px; display: none; filter: blur(2px);
+         background: radial-gradient(ellipse at 50% 48%, transparent 10%, rgba(0, 0, 0, .82) 70%), url(old-wall.jpg) center / cover; }
+  body.old #old { display: block; } body.old #backdrop { display: none; }
+  .stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  .panel { width: 520px; height: 366px; background: url(../../ui/img/panel.png) 0 0 / 100% 100%; transform: scale(var(--k, 1.5));
+           filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .8)) drop-shadow(0 2px 2px rgba(0, 0, 0, .9)); }
+  .bar { position: fixed; left: 8px; top: 8px; z-index: 20; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+         font: 12px system-ui, sans-serif; color: #ccc; background: rgba(0, 0, 0, .6); padding: 6px 8px; border-radius: 4px; }
+  body.clean .bar { display: none; }
+</style>
+</head>
+<body>
+<canvas id="backdrop"></canvas><div id="old"></div>
+<main class="stage"><div class="panel" id="panel"></div></main>
+<div class="bar">
+  <select id="loc"></select>
+  <select id="time"><option>dawn</option><option selected>day</option><option>dusk</option><option>night</option></select>
+  <select id="weather"><option>clear</option><option>fog</option><option>rain</option><option>storm</option><option>snow</option></select>
+  <label><input type="checkbox" id="inside"> inside</label>
+  threat <input type="range" id="threat" min="0" max="100" value="0">
+  eerie <input type="range" id="eerie" min="0" max="100" value="0">
+  <label><input type="checkbox" id="play" checked> playing</label>
+  <button id="flash">flash</button>
+  <label><input type="checkbox" id="oldbg"> old wall</label>
+</div>
+<script type="module">
+// Debug page for the background. URL parameters set the scene, e.g. ?loc=forest&time=dusk&weather=rain&inside=1&threat=.6&eerie=0&clean=1
+import { LOCATIONS } from '../../app/js/catalog.js';
+import { createBackdrop } from '../../ui/backdrop.js';
+import { sceneFor } from '../../ui/scenes.js';
+
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+for (const id of Object.keys(LOCATIONS)) $('loc').add(new Option(LOCATIONS[id].label, id));
+$('loc').value = q.get('loc') ?? 'forest';
+for (const k of ['time', 'weather']) if (q.has(k)) $(k).value = q.get(k);
+for (const k of ['threat', 'eerie']) if (q.has(k)) $(k).value = Math.round(+q.get(k) * 100);
+if (q.has('inside')) $('inside').checked = q.get('inside') === '1';
+if (q.has('play')) $('play').checked = q.get('play') === '1';
+if (q.get('clean') === '1') document.body.classList.add('clean');
+if (q.get('old') === '1') { $('oldbg').checked = true; document.body.classList.add('old'); }
+
+const bd = window.bd = createBackdrop($('backdrop'), { img: '../../ui/img/' });
+function update() {
+  const L = LOCATIONS[$('loc').value];
+  const s = { loc: $('loc').value, time: $('time').value, weather: L.weathers.includes($('weather').value) ? $('weather').value : 'clear',
+              inside: $('inside').checked, threat: $('threat').value / 100, eerie: $('eerie').value / 100 };
+  bd?.setScene(sceneFor(s, L), $('play').checked);
+  document.body.classList.toggle('old', $('oldbg').checked);
+}
+document.querySelectorAll('.bar select, .bar input').forEach(el => el.oninput = update);
+$('flash').onclick = () => bd?.flash(1);
+update();
+if (q.get('flash')) bd?.ready.then(() => setTimeout(() => bd.flash(+q.get('flash')), 400));
+if (q.get('hold')) bd?.ready.then(() => bd.hold(+q.get('hold')));
+function fit() { $('panel').style.setProperty('--k', Math.min(1.5, (innerWidth - 24) / 520, (innerHeight - 24) / 366)); }
+addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>

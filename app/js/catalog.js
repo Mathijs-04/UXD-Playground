@@ -150,8 +150,8 @@ export const SHOTS = {
   // weather
   'wind-gust':      S(['weather/wind-gust'], 'weather', ['mountains', 'desert', 'coast', 'plains'], { w: 1, dist: [0.2, 0.8], gap: 15 }),
   'snow-gust':      S(['weather/wind-gust'], 'weather', OUTDOOR, { weather: ['snow'], w: 1, dist: [0.2, 0.8], gap: 15 }),
-  'thunder-far':    S(['weather/thunder-distant'], 'weather', [...OUTDOOR, 'tavern'], { weather: ['storm'], w: 0.8, dist: [0.7, 1], gap: 40 }),
-  'thunder-close':  S(['weather/thunder-close', 'weather/thunder-close-2'], 'weather', [...OUTDOOR, 'tavern'], { weather: ['storm'], w: 1, dist: [0.1, 0.5], gap: 20, noPitch: true }),
+  'thunder-far':    S(['weather/thunder-distant'], 'weather', [...OUTDOOR, 'tavern'], { weather: ['storm'], w: 0.8, dist: [0.7, 1], gap: 40, flash: true }),
+  'thunder-close':  S(['weather/thunder-close', 'weather/thunder-close-2'], 'weather', [...OUTDOOR, 'tavern'], { weather: ['storm'], w: 1, dist: [0.1, 0.5], gap: 20, noPitch: true, flash: true }),
   // eerie
   'haunting-wind':  S(['weather/wind-haunting', 'weather/wind-haunting-2'], 'eerie', ['mountains', 'desert', 'underground', 'forest', 'wetlands'], { where: 'any', eerie: 0.45, dist: [0.3, 1], gap: 60 }),
   'ghostly-tone':   S(['spooky/ghostly-tone'], 'eerie', [...OUTDOOR, 'tavern', 'underground'], { where: 'any', eerie: 0.45, dist: [0.2, 0.9] }),

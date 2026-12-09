@@ -13,6 +13,7 @@ Both pages need a local server: browsers won't load JavaScript modules or audio 
 | File | What it does |
 |---|---|
 | `index.html`, `ui/` | The interface at `/`: pre-rendered images made by `tools/ui-lab/slate2.py`, live controls on top. Its rules are in `STYLE.md` |
+| `ui/backdrop.js`, `ui/scenes.js` | The wall behind the panel, relit live by the settings (`docs/BACKGROUND-PLAN.md`) |
 | `admin/index.html`, `admin/admin.css`, `admin/admin.js` | The admin page at `/admin/`: Settings on the left; on the right a Log panel with what plays now and every event |
 | `app/js/catalog.js` | All 138 sounds with their tags, the weathers, and the 10 locations |
 | `app/js/director.js` | Decides what plays. No audio code, so it's tested in Node |
@@ -35,6 +36,10 @@ Both pages need a local server: browsers won't load JavaScript modules or audio 
 | Eeriness | `dark-drone` from 30 up, eerie one-shots from 20 up, longer and wetter reverb, eerie base loops |
 | Inside | Outdoor locations only: the outside is muffled, rain becomes rain on the roof, inside sounds (creaks, knocks) can play |
 | Mixer | Faders for bed, layers, wildlife one-shots, other one-shots and reverb; Activity scales how often one-shots come |
+
+**Hooks for the page:** `engine.onChange()` runs after every change. `engine.onShot({ id, kind, dist, side, flash })`
+runs as each one-shot starts; `flash` (0–1) is set for thunder, which the background shows as lightning. Thunder
+sounds start 3 s × distance after that call, so the flash comes first, as in real life.
 
 ## How it decides
 **Loops** (`planLoops`). One base loop, plus layers that each have a reason:

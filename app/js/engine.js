@@ -57,6 +57,7 @@ export class Engine {
     this.history = [];            // recent one-shots, for the admin page
     this.hush = { depthDb: 0, until: 0 };
     this.onChange = () => {};
+    this.onShot = () => {};       // ({ id, kind, dist, side, flash }) as a one-shot starts; flash is 0..1 for lightning
   }
 
   // ------------------------------------------------------------ audio graph
@@ -284,7 +285,10 @@ export class Engine {
     st.lastPlayed[p.id] = ctx.currentTime; st.lastFile[p.id] = p.file;
     const buf = await this.buffers.get(p.file);
     if (!this.playing) return;
-    const r = p.render, lead = p.hush ? p.hush.lead : 0.05;
+    const r = p.render;
+    // thunder: the lightning is seen first, the sound follows later the further away it struck
+    const thunderDelay = def.flash ? p.dist * 3 : 0;
+    const lead = (p.hush ? p.hush.lead : 0.05) + thunderDelay;
     const at = ctx.currentTime + lead;
     if (p.hush) this._startHush(p.hush, at + buf.duration / r.rate);
 
@@ -301,6 +305,7 @@ export class Engine {
     dry.connect(this.groups[p.side][p.kind === 'wildlife' ? 'wildlife' : 'shots']);
     send.connect(this.spaces[p.side].input);
     src.start(at);
+    this.onShot({ id: p.id, kind: p.kind, dist: p.dist, side: p.side, flash: def.flash ? 1.1 - 0.8 * p.dist : 0 });
     src.onended = () => { for (const n of [src, env, lp, pan, dry, send]) try { n.disconnect(); } catch {} };
 
     const entry = { at: Date.now() + lead * 1000, id: p.id, file: p.file.split('/').pop(), kind: p.kind, dist: p.dist, side: p.side,

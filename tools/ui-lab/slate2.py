@@ -690,26 +690,120 @@ def goldleaf():
     save(os.path.join(OUT, 'goldleaf.png'), col)
 
 
-def backdrop():
-    """Dark dressed stone, lit from the left, for behind the panel (shown blurred)."""
-    w, h = 1600, 1000
-    P = Plate(h, w)
-    x, y = P.x, P.y
-    bh_, rng = 120, np.random.default_rng(980)
-    row = np.floor(y / bh_)
-    offs = rng.uniform(0, 220, 64)[row.astype(int) % 64]
-    col_ = np.floor((x + offs) / 250)
-    lx, ly = (x + offs) - col_ * 250, y - row * bh_
-    edge = np.minimum(np.minimum(lx, 250 - lx), np.minimum(ly, bh_ - ly))
-    mortar = smooth((edge + fbm(h, w, [3, 10, 30], [0.8, 1.6, 3], 981) * 3 - 6) / 14)
-    P.H = mortar * (14 + fbm(h, w, [2, 7, 25, 60], [0.5, 1.0, 1.6, 2.2], 982) * 1.4)
-    P.A = np.array([0.27, 0.26, 0.25], F32) * (0.75 + 0.06 * fbm(h, w, [40], [1], 983)[..., None]) * (0.5 + 0.5 * mortar)[..., None]
-    P.alpha[:] = 1
-    col, _ = P.render(light=(-0.8, -0.5, 0.45), shadow_len=12, shadow_soft=3, ao_radius=6, ao_strength=0.04, ambient=0.18)
+WALL = (1600, 1000)                     # w, h in texels; shown blurred and darkened, so it needn't be bigger
+WALL_HMAX = 40.0                        # texels of height that 1.0 in the height channel stands for
+
+
+def _course_rows(rng, h):
+    """Courses from top to bottom: (y0, y1, kind). A projecting string course near the top, a plinth at the foot."""
+    rows, yy = [('ashlar', -30, 98), ('string', 98, 142)], 142
+    while yy < 830:
+        hh = int(rng.uniform(112, 150))
+        if 830 - (yy + hh) < 90:
+            hh = 830 - yy
+        rows.append(('ashlar', yy, yy + hh)); yy += hh
+    rows.append(('plinth', 830, h + 40))
+    return rows
+
+
+def wall():
+    """Dressed-stone wall, written as maps that ui/backdrop.js relights live with the same light model as material.py:
+    wall-albedo.jpg (stone colour, no light), wall-normal.png (RG normal, B height), wall-masks.png (R where rain runs,
+    G ledges where snow settles, B ambient occlusion). backdrop.jpg is a day-lit render for browsers without WebGL 2."""
+    w, h = WALL
+    rng = np.random.default_rng(990)
+    x, y = grid(h, w)
+    H = np.zeros((h, w), F32)
+    face = np.zeros((h, w), F32)                  # 1 on stone, 0 in the joints
+    tone = np.zeros((h, w, 3), F32)
+    under = np.zeros((h, w), F32)                 # undersides of the projecting courses, where stains start
+    palette = [(0.30, 0.29, 0.27), (0.32, 0.30, 0.27), (0.29, 0.29, 0.285), (0.31, 0.29, 0.26), (0.28, 0.27, 0.26)]
+    m = 4.5                                       # half the joint width
+    WX, WY = noise(h, w, 7, 1006) * 2.8, noise(h, w, 7, 1007) * 2.8     # old stones have wandering edges
+    for kind, y0, y1 in _course_rows(rng, h):
+        base, bevel, wmin, wmax = {'ashlar': (10, 7, 170, 330), 'string': (22, 12, 300, 520), 'plinth': (24, 16, 260, 420)}[kind]
+        xx = -rng.uniform(0, 220)
+        while xx < w + 20:
+            x1 = xx + rng.uniform(wmin, wmax)
+            bx0, bx1, by0, by1 = xx + m, x1 - m, y0 + m, y1 - m
+            sy0, sy1 = max(int(by0) - 2, 0), min(int(by1) + 3, h)
+            sx0, sx1 = max(int(bx0) - 2, 0), min(int(bx1) + 3, w)
+            if sy1 > sy0 and sx1 > sx0:
+                xs, ys = x[sy0:sy1, sx0:sx1], y[sy0:sy1, sx0:sx1]
+                d = sd_box(xs + WX[sy0:sy1, sx0:sx1], ys + WY[sy0:sy1, sx0:sx1], bx0, by0, bx1, by1, chamfer=rng.uniform(2, 12))
+                bevel_k = bevel * rng.uniform(0.8, 1.9)          # some stones are worn rounder than others
+                u, v = (xs - bx0) / (bx1 - bx0), (ys - by0) / (by1 - by0)
+                # rounded arrises, a slight pillow, chipped edges
+                bev = np.clip(-d / bevel_k, 0, 1) ** 0.6
+                if kind != 'ashlar':                          # a sloping top that sheds water (and holds snow)
+                    top = np.clip((ys - by0) / (bevel * 2.2), 0, 1)
+                    bev = np.minimum(bev, 0.35 + 0.65 * top)
+                pillow = 3.5 * (1 - (0.5 * (2 * u - 1) ** 2 + (2 * v - 1) ** 2) * 0.5)
+                seed = int(rng.integers(1 << 30))
+                chip = np.clip((noise(*xs.shape, 7, seed) - 0.9) * 1.5, 0, 1) * np.clip(1 - (-d) / 22, 0, 1)
+                hb = (base + 6 * bev + pillow) - chip * 8
+                inside = cover(d, 1.2)
+                H[sy0:sy1, sx0:sx1] = np.maximum(H[sy0:sy1, sx0:sx1], hb * inside)
+                face[sy0:sy1, sx0:sx1] = np.maximum(face[sy0:sy1, sx0:sx1], inside)
+                c = np.array(palette[int(rng.integers(len(palette)))], F32) * rng.uniform(0.93, 1.05)
+                tone[sy0:sy1, sx0:sx1] += (c - tone[sy0:sy1, sx0:sx1]) * inside[..., None]
+                if kind != 'ashlar':
+                    under[sy0:sy1, sx0:sx1] = np.maximum(under[sy0:sy1, sx0:sx1], inside * (np.abs(ys - by1) < 3))
+            xx = x1
+    damp = np.clip((y / h - 0.45) / 0.55, 0, 1)                        # rising damp: rougher and darker low down
+    H_struct = ndi.gaussian_filter(H, 2.0)                             # the stones' shape, without the grain
+    H += face * (fbm(h, w, [1.2, 4, 14], [0.35, 0.6, 1.0], 991) * (0.8 + 1.2 * damp))
+    H += (1 - face) * (1.2 + fbm(h, w, [2, 8], [0.4, 0.8], 992))       # mortar, with some washed out
+    H -= (1 - face) * np.clip(noise(h, w, 30, 993) - 0.6, 0, 1) * 3
+    cr = cracks(h, w, 22, 0.05, 0.22, 994) * face
+    H -= cr * 4
+    H = np.maximum(H, 0)
+
+    # colour
+    big = fbm(h, w, [60, 180], [0.6, 1.0], 995)
+    A = tone * (0.88 + 0.07 * big)[..., None] * (0.94 + 0.06 * noise(h, w, 1.5, 996))[..., None]
+    mortar = np.array([0.22, 0.21, 0.19], F32) * (0.8 + 0.1 * noise(h, w, 6, 997))[..., None]
+    A = A * face[..., None] + mortar * (1 - face)[..., None]
+    A *= (1 - 0.35 * cr)[..., None]
+    # water stains from the undersides of the projecting courses, and a few from block edges
+    edges = np.clip(np.diff(face, axis=0, prepend=0) * -1, 0, 1) * (noise(h, w, 40, 998) > 0.9)
+    down = lambda src, n, seed: drips(src[::-1], n, seed, 0.9)[::-1]   # drips() runs upward in image rows; water runs down
+    stain = np.clip(2.2 * down(under, 320, 999) + 1.4 * down(edges, 160, 1000), 0, 1)
+    A *= (1 - 0.45 * stain)[..., None]
+    A *= (1 - 0.25 * damp)[..., None]
+    # lime bloom near the joints, low on the wall; moss in joints and on the ledges, mostly at the foot
+    near_joint = ndi.gaussian_filter(1 - face, 5)
+    bloom = np.clip(near_joint * 2.2 * np.clip(noise(h, w, 25, 1001) + 0.2, 0, 1) * smooth((y / h - 0.4) / 0.3), 0, 1)
+    A += (np.array([0.44, 0.43, 0.40], F32) - A) * (0.3 * bloom)[..., None]
+    sgy = np.gradient(H_struct, axis=0)
+    ledge = smooth(sgy / 0.9) * face
+    moss_where = np.clip((1 - face) * 0.8 + ledge, 0, 1) * (0.25 + 0.75 * damp)
+    moss = np.clip((noise(h, w, 9, 1002) * 0.6 + noise(h, w, 2.5, 1003) * 0.4 - 0.05) * 1.8, 0, 1) * moss_where
+    moss = ndi.gaussian_filter(moss, 0.7)
+    A += (np.array([0.13, 0.17, 0.09], F32) * (0.85 + 0.3 * noise(h, w, 1.5, 1004))[..., None] - A) * (0.8 * moss)[..., None]
+    H += moss * 1.2
+
+    # maps
+    Hs = ndi.gaussian_filter(H, 0.8)
+    gy, gx = np.gradient(Hs)
+    n = np.dstack([-gx, -gy, np.ones_like(H)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    ao = np.clip(1 - 0.05 * np.maximum(ndi.gaussian_filter(H, 6) - H, 0), 0.25, 1)
+    ao *= np.clip(1 - 0.025 * np.maximum(ndi.gaussian_filter(H, 18) - H, 0), 0.4, 1)
+    snow = np.clip(smooth(sgy / 0.6) * 1.3, 0, 1)
+    snow = ndi.gaussian_filter(snow * np.clip(0.6 + 0.6 * noise(h, w, 3, 1005), 0, 1), 1.0)
+    rain = np.clip(stain * 1.3 + (1 - face) * 0.25, 0, 1)
+    u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
+    Image.fromarray(np.dstack([u8(n[..., 0] * 0.5 + 0.5), u8(n[..., 1] * 0.5 + 0.5), u8(H / WALL_HMAX)]), 'RGB').save(os.path.join(OUT, 'wall-normal.png'), optimize=True)
+    Image.fromarray(np.dstack([u8(rain), u8(snow), u8(ao)]), 'RGB').save(os.path.join(OUT, 'wall-masks.png'), optimize=True)
+    save(os.path.join(OUT, 'wall-albedo.jpg'), A, quality=90)
+
+    # fallback: lit by day from the top left, darker toward the edges
+    P = Plate(h, w); P.H = H; P.A = A; P.alpha[:] = 1
+    col, _ = P.render(light=(-0.55, -0.7, 0.45), shadow_len=24, shadow_soft=3, ao_radius=6, ao_strength=0.05, ambient=0.25)
     u, v = x / w, y / h
-    torch = np.exp(-(((u - 0.1) / 0.6) ** 2 + ((v - 0.3) / 0.7) ** 2))
-    col = col * ((0.04 + 1.0 * torch)[..., None] * np.array([1.1, 0.78, 0.52], F32)) * 0.8
-    save(os.path.join(OUT, 'backdrop.jpg'), col, quality=85)
+    glow = np.exp(-(((u - 0.35) / 0.7) ** 2 + ((v - 0.35) / 0.8) ** 2))
+    save(os.path.join(OUT, 'backdrop.jpg'), col * (0.08 + 0.75 * glow)[..., None] * np.array([1.05, 0.9, 0.72], F32), quality=85)
 
 
 # ------------------------------------------------------------------ positions for the page
@@ -743,7 +837,7 @@ def gauges():
 
 PIECES = {'panel': panel, 'keys': keys, 'sockets': sockets, 'seal': lambda: (seal('play'), seal('pause')),
           'arrows': arrows, 'bolt': lambda: (bolt_plate(), bolt_knob()), 'knob': knob, 'gauges': gauges,
-          'goldleaf': goldleaf, 'backdrop': backdrop, 'layout': write_layout}
+          'goldleaf': goldleaf, 'wall': wall, 'layout': write_layout}
 if __name__ == '__main__':
     for name in sys.argv[1:] or PIECES:
         PIECES[name]()

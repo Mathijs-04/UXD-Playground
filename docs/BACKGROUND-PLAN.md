@@ -1,6 +1,13 @@
 # Plan: a background that reacts to the scene
 
-Status: planned, not started (2026-12-08). Read `STYLE.md` first: everything here has to follow it.
+Status: built on 2026-12-09 (steps 1–6). Step 7 is still open. Read `STYLE.md` first: everything here has to follow it.
+
+What turned out different from the plan:
+- The light gathers in a soft pool around the panel (`uPool` in `ui/backdrop.js`), like the old torch-lit wall. Without
+  it the wall was lit evenly to the edges and pulled the eye away.
+- Wet stone needed its own sky reflection on upward faces. A plain specular highlight is invisible head-on.
+- The lab page shows a still copy of the panel, not the real controls. The real page is checked with
+  `tools/screenshot.mjs --setup "engine.set({...})"`.
 
 ## The idea
 **The same wall, different light.** The dressed stone wall behind the panel stays. Only its light and atmosphere change
@@ -38,7 +45,7 @@ These come on top of `STYLE.md`:
 
 ## How it works
 ### Offline (Python)
-Extend `backdrop()` in `tools/ui-lab/slate2.py` to write maps instead of one lit picture:
+`wall()` in `tools/ui-lab/slate2.py` (it replaced `backdrop()`) writes maps instead of one lit picture:
 
 | File | Contents |
 |---|---|
@@ -109,10 +116,8 @@ Play: the world is still. Pressing Play starts the drift and flicker. This ties 
 7. **Later, optional:** a few wall surfaces per location group, lit the same way: dressed stone (default), rough cave
    rock (underground), dark timber (tavern). This shows *where* you are without needing a picture per location.
 
-## Open questions
-- Is the dressed stone wall the final surface, or should the table idea (wood or leather with a map edge) get the same
-  light treatment instead? The approach is the same either way: only the maps change.
-- Should far thunder delay the sound after the flash, as in reality? That needs a small change to how the engine
-  schedules those two sounds.
-- Is a few slow snowflakes in front of the wall too much? It's the only particle effect in the plan, and it can stay as
-  frost only.
+## Decisions (were open questions)
+- **Surface:** the dressed stone wall. The table could still get the same treatment later: only the maps would change.
+- **Thunder:** the flash comes first; the sound follows after 3 s × its distance (0.3–1.5 s close, 2–3 s far).
+- **Snow:** a few slow, sparse flakes in front of the wall, plus frost on the ledges. Drop the flakes in
+  `flakes()` if they turn out to be too much.

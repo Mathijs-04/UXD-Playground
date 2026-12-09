@@ -74,6 +74,23 @@ The old interface's wording sounded generated. Rules:
 - **The default state names what it does.** The variant default is "Random" and stays "Random" while it plays, without
   the chosen loop in brackets.
 
+## Background
+The wall behind the panel is live (`ui/backdrop.js`, with the mood table in `ui/scenes.js`). Its surface stays the same;
+only its light follows the settings: time sets the light, weather adds one layer (wet stone, fog, frost, lightning),
+threat brings a red glow up from the floor, eeriness drains the colour. Indoors, the daylight falls through an arched
+window as a patch on the wall. The full plan and reasoning are in `docs/BACKGROUND-PLAN.md`. Rules:
+- **Same world as the panel.** The wall is rendered by `slate2.py` (`wall()`) as maps; the shader relights them with
+  `material.py`'s light model and its 1.15 gamma. Never replace it with CSS gradients or a stock texture.
+- **Light stays in the top left.** The panel's shadows are baked for it. Time changes colour, strength and height,
+  never the side. Only the torch (lower left) and the threat glow (from below) add other directions.
+- **Effects live on the stone.** Rain glistens on upward faces and runs down the stains, frost settles on the ledges,
+  fog drifts in banks, raindrops and lightning show in the window's light. No flat overlays.
+- **The panel wins.** The background around the panel stays at most a third as bright as the panel (now 0.10–0.26 of
+  it), low in saturation except the deep threat red. The vignette and the blur stay.
+- **Slow.** Changes fade over a few seconds, like the audio. Only the torch flickers, and lightning is short. Nothing
+  moves while the sound is stopped, and nothing moves at all with reduced motion.
+- **Check it** on the lab page `lab/backdrop/` (a debug bar, or URL parameters such as `?time=dusk&weather=rain&inside=1`).
+
 ## Controls
 - **They behave like what they look like.** The shelter bolt looks like a lever you slide, so it can be dragged, and it
   snaps to either end. Clicks and the keyboard work too.
