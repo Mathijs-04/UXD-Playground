@@ -46,10 +46,15 @@
 .threat { left: 276px; top: 178px; width: 218px; height: 10px; }
 .eerie { left: 276px; top: 216px; width: 218px; height: 10px; }
 .volume { left: 28px; top: 290px; width: 186px; height: 8px; }
-.bolt { left: 368px; top: 283px; width: 64px; height: 22px; }
-.shelter-outdoors { left: 338px; top: 282px; width: 24px; height: 24px; }
-.shelter-indoors { left: 438px; top: 282px; width: 24px; height: 24px; }
+.bolt { left: 368px; top: 284px; width: 64px; height: 22px; }
+.shelter-outdoors { left: 330px; top: 280px; width: 30px; height: 44px; }
+.shelter-indoors { left: 440px; top: 280px; width: 30px; height: 44px; }
 .seal { left: 227px; top: 269px; width: 66px; height: 66px; }
+.gemlight.g0 { left: 6px; top: 6px; width: 20px; height: 20px; }
+.gemlight.g1 { left: 494px; top: 6px; width: 20px; height: 20px; }
+.gemlight.g2 { left: 6px; top: 340px; width: 20px; height: 20px; }
+.gemlight.g3 { left: 494px; top: 340px; width: 20px; height: 20px; }
+.gemlight.g4 { left: 252px; top: 233px; width: 16px; height: 16px; }
 .arrow::before { background-size: 168px 28px; }
 .knob { width: 12px; height: 20px; }
 .bolt .slide { width: 11px; height: 11px; top: 5.5px; --from: 12.5px; --to: 40.5px; }

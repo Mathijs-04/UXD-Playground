@@ -68,6 +68,18 @@ Last updated 2026-12-09.
      (tavern, underground). The bolt switches only by sliding it (or with the keyboard).
    - **Rules:** a Background section in `STYLE.md`. Lab page: `lab/backdrop/`.
 
+12. On 2026-12-09 (later), a richer, living panel (rules in `STYLE.md`, "The living panel"):
+   - **Background:** the colour shifts per time, weather, threat and eeriness are about half again as strong.
+   - **Shelter:** each icon sits in its own round, rimmed notch and the bolt in its own rimmed notch, with small
+     OUT and IN captions under the icons.
+   - **No pop-in:** every interface image is loaded before the panel fades in, so Pause and hover states never blink.
+   - **Grain:** the grain layer's 6-step, half-second loop showed as a pulse; it's now 48 scattered positions over 4 s.
+   - **Surface:** a faint inscription in invented runes just inside the frame, rivets along the frame, chipped
+     gilding, fine scratches in the stone.
+   - **Living parts, while sound plays:** slow molten veins in the Threat gauge and drifting mist in Eeriness; garnets
+     that glow with the sound, the centre one flaring when Play is pressed; candlelight glints
+     on the gilding that follow the wall's torch, and lightning in the gold.
+
 ## Current state
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.

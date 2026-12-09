@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="loading">
 <head>
 <meta charset="utf-8">
 <title>Soundscape</title>
@@ -27,10 +27,10 @@
     <div role="radiogroup" aria-label="Weather" id="weathers"></div>
 
     <span class="num leaf" id="threatNum" style="top: 159px"></span>
-    <div class="threat gauge"><div class="fill" id="threatFill"><img src="ui/img/gauge-threat.png" alt=""></div>
+    <div class="threat gauge"><div class="fill" id="threatFill"><img src="ui/img/gauge-threat.png" alt=""><i class="flow"></i></div>
       <input type="range" id="threat" min="0" max="100" aria-label="Threat"></div>
     <span class="num leaf" id="eerieNum" style="top: 197px"></span>
-    <div class="eerie gauge"><div class="fill" id="eerieFill"><img src="ui/img/gauge-eerie.png" alt=""></div>
+    <div class="eerie gauge"><div class="fill" id="eerieFill"><img src="ui/img/gauge-eerie.png" alt=""><i class="flow"></i><i class="flow back"></i></div>
       <input type="range" id="eerie" min="0" max="100" aria-label="Eeriness"></div>
 
     <div class="volume"><span class="knob" id="knob"></span>
@@ -40,6 +40,11 @@
     <span class="shelter shelter-indoors" id="indoors" aria-hidden="true"><i class="lit"></i><i class="worn"></i></span>
     <div class="bolt" id="bolt" role="switch" tabindex="0" aria-checked="false" aria-label="Indoors"><span class="slide" id="slide"></span></div>
     <button class="seal" id="seal" aria-pressed="false" aria-label="Play"></button>
+
+    <i class="gemlight g0" aria-hidden="true"></i><i class="gemlight g1" aria-hidden="true"></i>
+    <i class="gemlight g2" aria-hidden="true"></i><i class="gemlight g3" aria-hidden="true"></i>
+    <i class="gemlight g4" aria-hidden="true"></i>
+    <i class="glint left" aria-hidden="true"></i><i class="glint up" aria-hidden="true"></i><i class="candle" aria-hidden="true"></i>
   </div>
 </main>
 <script>
@@ -47,6 +52,22 @@
 // so this stays sharp), smaller only if the window is.
 function fit() { document.getElementById('panel').style.setProperty('--k', Math.min(1.5, (innerWidth - 24) / 520, (innerHeight - 24) / 366)); }
 addEventListener('resize', fit); fit();
+
+// Load every image the interface uses up front, including the ones only shown later (hover, pressed, Pause, the lit
+// shelter icons), and decode them, so nothing is ever blank when it first appears. The list comes from the
+// stylesheets themselves, so a new image is picked up without a change here. The panel fades in once they're ready
+// and the font has loaded (or after 4 s, whatever is still missing).
+window.uiImages = [];
+(() => {
+  const urls = new Set([...document.images].map(i => i.src));
+  for (const sheet of document.styleSheets) {
+    let rules; try { rules = sheet.cssRules; } catch { continue; }           // the font's stylesheet is cross-origin
+    for (const r of rules) for (const m of r.cssText.matchAll(/url\("?([^")]+?\.(?:png|jpg))"?\)/g)) urls.add(new URL(m[1], sheet.href).href);
+  }
+  const ready = [...urls].map(src => { const im = new Image(); im.src = src; uiImages.push(im); return im.decode().catch(() => {}); });
+  const show = () => document.documentElement.classList.remove('loading');
+  Promise.all([...ready, document.fonts.ready]).then(show); setTimeout(show, 4000);
+})();
 </script>
 
 <script type="module">
@@ -133,9 +154,70 @@ bolt.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') setInside(false);
 });
 $('seal').onclick = async () => {
-  if (engine.playing) engine.stop(); else await engine.start();
+  if (engine.playing) engine.stop(); else { await engine.start(); awaken(); wakePanel(); }
   render();
 };
+
+// A panel that listens. While sound plays, the garnets glow faintly with its loudness and breathe slowly; pressing
+// Play makes the centre garnet flare up and settle. The sound is read from a
+// tap on the engine's output (an analyser beside the speakers; it doesn't change what you hear).
+const gemLights = [...document.querySelectorAll('.gemlight')];
+let tap = null, wave = null, hear = 0, shown = -1;
+// Candlelight. While sound plays, the panel is lit like the wall behind it: the gilding glints as the light sways a
+// little left and up (the glint images are what each swayed light adds; slate2.py candle_sprites()), and warm
+// shading, deepening away from the upper left, breathes with the wall's torch. Lightning makes the gold flash. At rest the panel is
+// exactly its picture.
+const glintL = document.querySelector('.glint.left'), glintU = document.querySelector('.glint.up');
+const candle = document.querySelector('.candle');
+let alive = 0, lit = '';
+// k: how many 60 Hz frames this step stands for, so the fades take the same time at any frame rate
+const toward = (rate60, k) => 1 - Math.pow(1 - rate60, k);
+function candlelight(k) {
+  const lt = backdrop?.light?.();
+  alive += ((engine.playing ? 1 : 0) - alive) * toward(0.02, k);
+  if (!lt) return;
+  const sway = 0.6 * Math.sin(lt.t * 0.37) + 0.4 * Math.sin(lt.t * 0.91 + 1.3);       // slow, -1..1
+  const f = lt.flick * Math.min(1, lt.amount / 0.03);                                  // fuller at night, underground
+  const fl = Math.min(1, lt.flash * 2.5);
+  const r = v => Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
+  const gl = r(alive * (0.55 * Math.max(0, -sway) + 0.2 * Math.max(0, f)) + fl);
+  const gu = r(alive * (0.55 * Math.max(0, sway) + 0.2 * Math.max(0, f)) + fl);
+  const cd = r(alive * (0.55 + 0.3 * f));
+  const key = `${gl} ${gu} ${cd}`;
+  if (key !== lit) { lit = key; glintL.style.opacity = gl; glintU.style.opacity = gu; candle.style.opacity = cd; }
+}
+// The panel's light runs 30 times a second (the wall's light changes no faster) and sleeps when the panel is at rest:
+// stopped, and every light faded out. Play wakes it.
+let looping = true, lastT = 0;
+function wakePanel() { if (!looping) { looping = true; lastT = 0; requestAnimationFrame(listen); } }
+function listen(t) {
+  const dt = lastT ? Math.min((t - lastT) / 1000, 0.1) : 1 / 30;
+  if (dt < 1 / 30 - 0.004) { requestAnimationFrame(listen); return; }
+  lastT = t;
+  const k = dt * 60;
+  candlelight(k);
+  if (!tap && engine.ctx && (engine.vol || engine.master)) {
+    tap = engine.ctx.createAnalyser(); tap.fftSize = 2048; wave = new Float32Array(tap.fftSize);
+    (engine.vol || engine.master).connect(tap);
+  }
+  let target = 0;
+  if (tap && engine.playing) {
+    tap.getFloatTimeDomainData(wave);
+    let e = 0; for (const v of wave) e += v * v;
+    const db = 10 * Math.log10(e / wave.length + 1e-12);
+    target = Math.min(1, Math.max(0, (db + 52) / 34));          // about -52 dB (silence) .. -18 dB (loud)
+  }
+  hear += (target - hear) * toward(target > hear ? 0.08 : 0.025, k);   // rises in a tenth of a second, settles over a second or so
+  const v = Math.round(hear * (0.82 + 0.18 * Math.sin(t / 1300)) * 100) / 100;
+  if (v !== shown) { shown = v; for (const g of gemLights) g.style.opacity = v; }
+  if (engine.playing || alive > 0.002 || hear > 0.002) requestAnimationFrame(listen);
+  else looping = false;                                         // at rest: every light has rounded to 0
+}
+requestAnimationFrame(listen);
+function awaken() {
+  const p = $('panel'); p.classList.remove('awaken'); void p.offsetWidth; p.classList.add('awaken');
+  clearTimeout(awaken.t); awaken.t = setTimeout(() => p.classList.remove('awaken'), 2000);
+}
 
 function paintGauges() {
   for (const k of ['threat', 'eerie']) {
@@ -146,6 +228,7 @@ function paintGauges() {
 }
 
 function render() {
+  if (engine.playing) wakePanel();                             // however playing started, the panel's light follows
   const st = engine.state(), s = st.settings, L = LOCATIONS[s.loc];
   keys.forEach((b, i) => b.setAttribute('aria-checked', LOC_IDS[i] === s.loc));
   times.forEach((b, i) => { b.setAttribute('aria-checked', TIMES[i] === s.time); b.setAttribute('aria-disabled', !!L.timeless); });
@@ -167,6 +250,7 @@ function render() {
   $('panel').classList.toggle('out-lit', !inside); $('panel').classList.toggle('in-lit', inside);
   $('panel').classList.toggle('out-worn', !!L.indoor);
   backdrop?.setScene(sceneFor(s, L), st.playing);
+  $('panel').classList.toggle('playing', st.playing);            // the living parts only move while sound plays
   $('seal').setAttribute('aria-pressed', st.playing); $('seal').setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
 }
 engine.onChange = render;

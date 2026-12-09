@@ -15,10 +15,11 @@ body::before {
 #backdrop.ready { opacity: 1; }
 .stage { position: fixed; inset: 0; display: grid; place-items: center; }
 .panel {
-  position: relative; transform: scale(var(--k, 1));
+  position: relative; transform: scale(var(--k, 1)); transition: opacity .5s ease-out;
   background: url(img/panel.png) 0 0 / 100% 100% no-repeat;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .8)) drop-shadow(0 2px 2px rgba(0, 0, 0, .9));
 }
+.loading .panel { opacity: 0; }      /* until every image is loaded (the script after the panel in index.html) */
 .panel > *, .panel [role="radiogroup"] > * { position: absolute; }
 .panel [role="radiogroup"] { display: contents; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -59,6 +60,49 @@ button:focus-visible { outline: 1px dotted rgba(255, 214, 140, .7); outline-offs
 /* glass gauges */
 .gauge .fill { position: absolute; left: 2px; top: 2px; bottom: 2px; overflow: hidden; border-radius: 4px; transition: width .2s ease-out; }
 .gauge .fill img { display: block; width: 214px; height: 6px; }
+/* living gauges: light moving inside the glass (textures from gauge_flows() in slate2.py). Threat is molten metal
+   flowing slowly along, with a hot, flickering tip; Eeriness is mist curling both ways, with a soft glow at its end */
+.gauge .flow { position: absolute; inset: 0; mix-blend-mode: screen; pointer-events: none;
+               background: url(img/gauge-threat-flow.png) 0 0 / 128px 6px repeat-x; animation: flow 30s linear infinite; opacity: .55; }
+.eerie .flow { background-image: url(img/gauge-eerie-flow.png); animation-duration: 27s; opacity: .8; }   /* after Threat's */
+.eerie .flow.back { background-size: 176px 6px; background-position-y: 0; animation: flow-back 41s linear infinite; opacity: .6; }
+@keyframes flow { to { background-position-x: 128px; } }
+@keyframes flow-back { to { background-position-x: -176px; } }
+.gauge .fill::after { content: ''; position: absolute; right: 0; top: -1px; bottom: -1px; width: 12px; pointer-events: none;
+  mix-blend-mode: screen; background: radial-gradient(ellipse 100% 60% at 100% 50%, rgba(255, 196, 120, .85), rgba(255, 110, 40, .35) 45%, transparent 80%);
+  animation: ember 5s ease-in-out infinite; }
+.eerie .fill::after { background: radial-gradient(ellipse 100% 60% at 100% 50%, rgba(214, 190, 255, .6), rgba(150, 110, 240, .25) 45%, transparent 80%);
+  animation: breathe 6s ease-in-out infinite; }
+@keyframes ember { 0%, 100% { opacity: .7; } 30% { opacity: .85; } 55% { opacity: .75; } 80% { opacity: .9; } }
+@keyframes breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.panel:not(.playing) .gauge .flow, .panel:not(.playing) .gauge .fill::after { animation-play-state: paused; }   /* still at rest */
+@media (prefers-reduced-motion: reduce) { .gauge .flow, .gauge .fill::after { animation: none; } }
+
+/* a panel that listens: lit garnets (cut from another render of the panel) fade in with the sound, with a faint red
+   halo on the stone; on Play the centre garnet flares (index.html sets the opacity and .awaken) */
+.gemlight { pointer-events: none; }
+.gemlight { opacity: 0; background: 0 0 / 100% 100% no-repeat; }
+.gemlight::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255, 70, 40, .32), rgba(255, 40, 20, .1) 38%, transparent 70%); }
+.gemlight.g0 { background-image: url(img/gem-lit-0.png); }
+.gemlight.g1 { background-image: url(img/gem-lit-1.png); }
+.gemlight.g2 { background-image: url(img/gem-lit-2.png); }
+.gemlight.g3 { background-image: url(img/gem-lit-3.png); }
+.gemlight.g4 { background-image: url(img/gem-lit-4.png); }
+.awaken .gemlight.g4 { animation: flare 1.8s ease-out; }
+@keyframes flare { 0% { opacity: 1; } 12% { opacity: .7; } 22% { opacity: 1; } 40% { opacity: .8; } 55% { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .awaken .gemlight.g4 { animation: none; } }
+
+/* candlelight: the gilding's glints as the light sways, and warm candle shading that deepens away from the upper
+   left (index.html sets their opacity from the wall's torch while sound plays; at rest they're off and the panel is
+   exactly its picture). The shading only multiplies: lightening the panel made it look hazy. */
+.glint, .candle { inset: 0; opacity: 0; pointer-events: none; will-change: opacity; }
+.glint { background: 0 0 / 100% 100% no-repeat; mix-blend-mode: screen; }
+.glint.left { background-image: url(img/glint-left.jpg); }
+.glint.up { background-image: url(img/glint-up.jpg); }
+.candle { mix-blend-mode: multiply;
+  background: radial-gradient(ellipse 120% 130% at 18% 10%, rgb(255, 250, 240) 0%, rgb(255, 238, 218) 45%, rgb(232, 206, 176) 100%);
+  mask: url(img/panel.png) 0 0 / 100% 100% no-repeat; }
 .gauge input, .volume input { position: absolute; inset: -6px 0; width: 100%; height: calc(100% + 12px); margin: 0; opacity: 0; cursor: ew-resize; }
 .gauge:has(input:focus-visible), .volume:has(input:focus-visible) { outline: 1px dotted rgba(255, 214, 140, .6); outline-offset: 3px; }
 

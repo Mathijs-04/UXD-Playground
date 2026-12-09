@@ -104,19 +104,19 @@ void main() {
 
   // weather on the stone (outside only), kept slight: a little darker when wet, a little frost on the top edges
   float wet = uWet * outside;
-  alb *= 1. - .1 * wet * (.7 + .3 * mk.r);
+  alb *= 1. - .17 * wet * (.7 + .3 * mk.r);
   float frost = uFrost * outside * smoothstep(.15, .6, mk.g);
-  alb = mix(alb, vec3(.42, .43, .45), frost * .22);
+  alb = mix(alb, vec3(.42, .43, .45), frost * .34);
 
   // the wall as material.py lights it
   vec3 L = normalize(uKeyDir), V = vec3(0, 0, 1);
   float sh = shadow(w, h0, L), dk = max(dot(n, L), 0.);
   vec3 col = alb * (uAmb + (1. - uAmb) * 1.25 * dk) * sh * ao;
-  float gloss = mix(12., 24., wet), sp = mix(.08, .14, wet);
+  float gloss = mix(12., 28., wet), sp = mix(.08, .2, wet);
   col += pow(max(dot(n, normalize(L + V)), 0.), gloss) * sp * .35 * sh;
   // water running down the joints, faint
   float run = smoothstep(.85, 1., fract(w.y * 22. - uT * (.5 + .4 * hash(vec2(floor(w.x * 500.), 1.))) + hash(vec2(floor(w.x * 500.), 2.)) * 9.));
-  col += vec3(.035) * run * smoothstep(.3, .8, mk.r) * min(uRain, 1.) * outside;
+  col += vec3(.05) * run * smoothstep(.3, .8, mk.r) * min(uRain, 1.) * outside;
 
   // the torch glow from the upper left, warm, as on the static wall
   float torch = exp(-(pow((w.x - .1) / .6, 2.) + pow((w.y - .3) / .7, 2.)));
@@ -127,11 +127,11 @@ void main() {
   vec2 q; float win = windowLight(P, q) * uWin;
   win *= 1. - min(uRain, 1.) * glassRain(q) * .6;
   win *= 1. - uSnow * min(flakes(P * .6, uT * .6), 1.) * .4;
-  col += alb * uWinCol * win * (.3 + 1.25 * dk) * sh * ao;
+  col += alb * uWinCol * win * (.3 + 1.25 * dk) * sh * ao * 1.2;
 
   // threat: a faint red glow from below, uneven like embers
   float ember = smoothstep(.35, 1., s.y) * (.5 + .9 * fbm(P * 2.2 + vec2(0., uT * .05)));
-  col += alb * vec3(.55, .05, .02) * uThreat * ember * (.5 + max(n.y, 0.)) * ao;
+  col += alb * vec3(.85, .08, .03) * uThreat * ember * (.5 + max(n.y, 0.)) * ao;
 
   // lightning: a short cold brightening, through the window indoors
   vec3 fl = normalize(vec3(-.35, -.8, .6));
@@ -139,16 +139,16 @@ void main() {
 
   // fog: a thin haze drifting in banks
   float bank = smoothstep(.3, .78, fbm(P * vec2(1.1, 2.2) + vec2(uT * .03, uT * .004)) + .25 * (s.y - .5));
-  col = mix(col, uFogCol, clamp(uFog * (.25 + .75 * bank), 0., .35));
+  col = mix(col, uFogCol, clamp(uFog * (.3 + .9 * bank), 0., .48));
 
   // snow falling in front of the wall, outside: a few faint flakes
   col += vec3(.05, .05, .055) * min(flakes(P, uT), 1.) * uSnow * outside;
 
   // eeriness: the colour drains a little; very faint pale wisps
   float lum = dot(col, vec3(.3, .59, .11));
-  col = mix(col, lum * vec3(1., .96, .94), uEerie * .3);
+  col = mix(col, lum * vec3(.94, 1., .98), uEerie * .5);
   float wisp = smoothstep(.55, .88, fbm(P * 2.4 + vec2(0., -uT * .03) + fbm(P * 1.1 + uT * .01)));
-  col += vec3(.012, .016, .015) * wisp * uEerie;
+  col += vec3(.02, .027, .025) * wisp * uEerie;
 
   // the renderer's gamma, then the page's vignette as CSS drew it over the picture (ellipse at 50% 48%,
   // farthest corner, clear to 10 %, 82 % black at 70 %, on the same padded box)
@@ -192,6 +192,7 @@ export function createBackdrop(canvas, { img = 'ui/img/' } = {}) {
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let held = 0, cur = null, target = null, playing = false, t = 0, last = 0, flashV = 0, flashes = [], raf = 0, ready = false;
+  let lightNow = { flick: 0, amount: 0, flash: 0, t: 0 };     // the torch as drawn last, for the panel's candlelight
 
   const textures = Promise.all(['wall-albedo.jpg', 'wall-normal.jpg', 'wall-masks.jpg'].map(f => load(img + f))).then(imgs => {
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
@@ -251,6 +252,7 @@ export function createBackdrop(canvas, { img = 'ui/img/' } = {}) {
     // the torch's flicker and the threat's slow pulse are worked out here, once per frame
     const flick = 1 + c.flicker * (0.6 * Math.sin(t * 7.3) * Math.sin(t * 2.9 + 1) + 0.4 * Math.sin(t * 17.1 + Math.sin(t * 3)));
     const pulse = 0.8 + 0.2 * Math.sin(t * Math.PI * 2 / 6);
+    lightNow = { flick: c.flicker ? (flick - 1) / c.flicker : 0, amount: c.flicker, flash: Math.max(flashV, held), t };
     gl.uniform2f(U.uRes, canvas.width, canvas.height);
     gl.uniform1f(U.uT, t);
     gl.uniform3fv(U.uKeyDir, c.keyDir); gl.uniform1f(U.uAmb, c.amb); gl.uniform1f(U.uGlow, c.glow * flick);
@@ -284,5 +286,6 @@ export function createBackdrop(canvas, { img = 'ui/img/' } = {}) {
     },
     flash(strength = 1) { flashes.push({ at: performance.now(), s: strength }); wake(); },
     hold(v) { held = v; wake(); },          // lab only: keep a flash on screen
+    light: () => lightNow,                  // the torch's flicker (-1..1) and strength, lightning, and the time
   };
 }

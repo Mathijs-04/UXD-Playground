@@ -20,6 +20,7 @@ W, H_, BAND = 520, 366, 14
 KEY = (110, 20)
 LOCS = ['Forest', 'Wetlands', 'Plains', 'Mountains', 'Desert', 'Coast', 'Town', 'Tavern', 'Camp', 'Underground']
 SOCK = 34
+SHELTER_R = 13                          # the round recess each shelter icon sits in
 ICONS = ['dawn', 'day', 'dusk', 'night', 'clear', 'fog', 'rain', 'storm', 'snow']
 L = {
     'title': (184, 3, 336, 28),
@@ -31,12 +32,13 @@ L = {
     'threat': (276, 178, 494, 188), 'eerie': (276, 216, 494, 226),
     'divider': 241,
     'volume': (28, 290, 214, 298),
-    'bolt': (368, 283, 432, 305),
+    'bolt': (368, 284, 432, 306),
     'seal': (260, 302, 33),
     'labels': [('LOCATION', 28, 42, 'l'), ('VARIANT', 28, 196, 'l'), ('TIME OF DAY', 276, 42, 'l'),
                ('WEATHER', 276, 104, 'l'), ('THREAT', 276, 166, 'l'), ('EERINESS', 276, 204, 'l'),
-               ('VOLUME', 28, 277, 'l'), ('SHELTER', 400, 271, 'c')],
-    'shelter': [('outdoors', 350, 294), ('indoors', 450, 294)],     # icons either side of the bolt: centre x, y
+               ('VOLUME', 28, 277, 'l'), ('SHELTER', 400, 264, 'c')],
+    'shelter': [('outdoors', 345, 295, 'OUT'), ('indoors', 455, 295, 'IN')],   # icons by the bolt: centre x, y, caption
+    'shelterCap': 318,                  # the captions' centre line
 }
 BOLT = (64, 22)
 BOLT_SLOT = (12, 52)                    # the slot the knob slides in, x within the plate
@@ -79,6 +81,11 @@ def dome(P, cx, cy, r, ramp, seed=0, base=2.0, tarnish=0.3):
     return m
 
 
+GLOW = {'gems': False}                  # set by listen_sprites(): the panel's garnets lit from within
+LIGHT = {'dir': None}                   # set by candle_sprites(): render the panel lit from another direction
+LAST = {}                               # the last panel's Plate, for its metal mask
+
+
 def gem(P, cx, cy, r, colour, collet_ramp=GOLD, seed=0):
     dome(P, cx, cy, r, collet_ramp, seed)
     rg = r * 0.6
@@ -86,6 +93,9 @@ def gem(P, cx, cy, r, colour, collet_ramp=GOLD, seed=0):
     tg = np.clip(1 - ((P.x - cx) ** 2 + (P.y - cy) ** 2) / rg ** 2, 0, 1)
     P.H = P.H * (1 - mg) + (np.sqrt(tg) * rg * 0.9 + r * 0.42 + s(2)) * mg
     P.paint_gem(mg, colour)
+    if GLOW['gems']:                     # a light inside the stone: brightest at its heart, deep red at its rim
+        heart = (tg ** 1.5)[..., None]
+        P.emit += mg[..., None] * (np.array([0.55, 0.05, 0.03], F32) * 0.6 + np.array([1.0, 0.35, 0.18], F32) * heart * 0.9)
 
 
 def cut_edge(mask, width):
@@ -279,8 +289,18 @@ def panel(shelter=None, out='panel.png'):
     for k in ('varL', 'varR'):
         x0, y0, x1, y1 = L[k]
         recess(P, sd_box(x, y, s(x0), s(y0), s(x1), s(y1), r=s(3)), s(2), s(1.2), 0.4)
-    bx0, by0, bx1, by1 = L['bolt']
-    recess(P, sd_box(x, y, s(bx0), s(by0), s(bx1), s(by1), r=s(2)), s(1.5), s(1), 0.5)
+    bx0, by0, bx1, by1 = L['bolt']           # the bolt in its own notch, a thin worn-gold rim around it
+    recess(P, sd_box(x, y, s(bx0 - 2), s(by0 - 2), s(bx1 + 2), s(by1 + 2), r=s(3)), s(1.6), s(1), 0.55, 225, 0.4)
+    rb = sd_box(x, y, s(bx0 - 2), s(by0 - 2), s(bx1 + 2), s(by1 + 2), r=s(3))
+    rim = cover(np.abs(rb) - s(0.9))
+    P.H = P.H * (1 - rim) + np.sqrt(np.clip(1 - (rb / s(0.9)) ** 2, 0, 1)) * s(1.1) * rim
+    P.paint_metal(rim, WORN_GOLD, 227, 0.6)
+    for (_, icx, icy, _) in L['shelter']:       # a round, gold-rimmed recess for each shelter icon
+        recess(P, sd_circle(x, y, s(icx), s(icy), s(SHELTER_R - 0.6)), s(1.4), s(1), 0.6)
+        rr_ = sd_circle(x, y, s(icx), s(icy), s(SHELTER_R))
+        rim = cover(np.abs(rr_) - s(0.9))
+        P.H = P.H * (1 - rim) + (np.sqrt(np.clip(1 - (rr_ / s(0.9)) ** 2, 0, 1)) * s(1.1)) * rim
+        P.paint_metal(rim, WORN_GOLD, 226, 0.55)
     cx, cy, r = L['seal']
     recess(P, sd_circle(x, y, s(cx), s(cy), s(r + 1)), s(4), s(2), 0.3, 224, 0.6)
 
@@ -316,6 +336,7 @@ def panel(shelter=None, out='panel.png'):
     P.paint_metal(fm, BRONZE, 252, 0.65)
 
     # corner pieces with garnets, studs halfway along each side
+    gilt = np.zeros((h, w), F32)         # the gilded parts, for the chips in their gilding below
     for (px, py, sx, sy) in [(0, 0, 1, 1), (W, 0, -1, 1), (0, H_, 1, -1), (W, H_, -1, -1)]:
         ccx, ccy = s(px + sx * 16), s(py + sy * 16)
         lx, ly = (x - ccx) * sx, (y - ccy) * sy
@@ -330,10 +351,14 @@ def panel(shelter=None, out='panel.png'):
         grv = np.exp(-((dc + s(4.2)) / (0.6 * S)) ** 2) * s(1.1)
         P.H = P.H * (1 - cmk) + (ch_ - grv + wear * 0.6) * cmk
         P.paint_metal(cmk, GOLD, 260, 0.5)
+        gilt = np.maximum(gilt, cmk)
         P.alpha = np.maximum(P.alpha, cmk)
         gem(P, ccx, ccy, s(7), (0.58, 0.04, 0.06), GOLD, 261)
     for (bx, by) in [(BAND / 2, H_ / 2), (W - BAND / 2, H_ / 2), (W / 2, H_ - BAND / 2)]:
-        dome(P, s(bx), s(by), s(4.2), GOLD, 262)
+        gilt = np.maximum(gilt, dome(P, s(bx), s(by), s(4.2), GOLD, 262))
+    # small rivets along the frame's inner step, between the corner pieces, the studs and the title plaque
+    for (rx, ry) in frame_rivets():
+        dome(P, s(rx), s(ry), s(1.5), BRONZE, 263, base=5.4, tarnish=0.5)
 
     # title plaque: gilt, riveted, with the name cut in and filled with black enamel
     tx0, ty0, tx1, ty1 = [s(v) for v in L['title']]
@@ -342,12 +367,23 @@ def panel(shelter=None, out='panel.png'):
     ut = np.clip(-dt / s(4.5), 0, 1)
     P.H = P.H * (1 - tm) + (s(7) + profile(ut, [(0, 0), (0.25, 2.4), (0.55, 3.1), (0.8, 2.3), (1, 1.9)]) * S + wear * 0.5) * tm
     P.paint_metal(tm, GOLD, 270, 0.45)
+    gilt = np.maximum(gilt, tm)
     for ex in (tx0 + s(9), tx1 - s(9)):
         dome(P, ex, (ty0 + ty1) / 2, s(2.2), BRONZE, 271, base=9.5)
     txt = text_mask(h, w, 'SOUNDSCAPE', TITLE_FONT, s(15.5), (tx0 + tx1) / 2, (ty0 + ty1) / 2 + s(0.8), tracking=s(2.6))
     P.H -= txt * s(1.6)
     P.metal *= 1 - txt * 0.9
     P.A = P.A * (1 - txt[..., None]) + np.array([0.04, 0.03, 0.025], F32) * txt[..., None]
+
+    # chips in the gilding: small flakes where the gold has come away and the darker bronze shows
+    chips = smooth((fbm(h, w, [S * 0.5, S * 1.6], [0.5, 1], 272) - 0.95) / 0.25) * gilt
+    chips *= np.clip(0.4 + fbm(h, w, [s(8)], [1], 273), 0, 1)            # in some places more than others
+    P.H -= chips * s(0.3)
+    P.paint_metal(chips, DARK_BRONZE, 274, 0.6)
+
+    # an old inscription in an unknown script just inside the frame: cut into the stone, its gilding nearly gone
+    insc = inscription(h, w)
+    engrave(P, insc, s(0.45), 275, infill=WORN_GOLD, wear=0.7, grime=0.6, edge=0.5, level=0.6, glow=0.1, base=DARK_BRONZE)
 
     # engraved labels in clean gold leaf (the weathering below is kept off them)
     lettering = np.zeros((h, w), F32)
@@ -357,14 +393,19 @@ def panel(shelter=None, out='panel.png'):
         engrave(P, m, s(0.3), 280 + i * 3, infill=LEAF, wear=0.22, grime=0.0, edge=0.9, level=0.85, glow=0.8, base=WORN_GOLD)
         lettering = np.maximum(lettering, m)
     # the shelter icons, cut and gilded like the labels: lit (the chosen side), dim (the other), worn (can't be chosen)
-    for j, (name, cx, cy) in enumerate(L['shelter']):
-        m = shelter_mask(name)
+    for j, (name, cx, cy, cap) in enumerate(L['shelter']):
         state = (shelter or {}).get(name, 'dim')
         look = {'lit': dict(infill=LEAF, wear=0.22, glow=0.8, base=WORN_GOLD),
                 'dim': dict(infill=WORN_GOLD, wear=0.12, glow=0.3, base=DARK_BRONZE),
                 'worn': dict(infill=WORN_GOLD, wear=0.8, glow=0.2, base=DARK_BRONZE)}[state]
+        m = shelter_mask(name)
         engrave(P, m, s(0.4), 330 + j * 3, grime=0.0, edge=0.9, level=0.85, **look)
-        lettering = np.maximum(lettering, m)
+        # its caption, small: when dim it keeps a little more of its gold than the icon, so it still reads
+        cm_ = text_mask(h, w, cap, LABEL_FONT, s(8.5), s(cx), s(L['shelterCap']), tracking=s(0.9))
+        if state == 'dim':
+            look = dict(look, wear=0.04, glow=0.55)
+        engrave(P, cm_, s(0.3), 340 + j * 3, grime=0.0, edge=0.9, level=0.85, **look)
+        lettering = np.maximum(lettering, np.maximum(m, cm_))
     keep_clear = np.clip(ndi.gaussian_filter(lettering, S * 1.2) * 4, 0, 1)
 
     # weathering: grime runs down from every metal fitting; scratches on the metal; verdigris in its crevices
@@ -377,21 +418,130 @@ def panel(shelter=None, out='panel.png'):
     P.A = P.A * (1 - 0.3 * rust[..., None]) + np.array([0.22, 0.12, 0.06], F32) * (0.3 * rust)[..., None]
     sc = line_mask(h, w, 260, (s(3), s(14)), S * 0.35, 292, region=P.metal) * (1 - keep_clear)
     P.H -= sc * s(0.35)
+    # fine old scratches in the stone itself, pale where they've cut through the dark surface
+    ss = line_mask(h, w, 140, (s(4), s(22)), S * 0.3, 295, region=stone) * (1 - keep_clear)
+    P.H -= ss * s(0.25)
+    P.A = P.A * (1 - 0.35 * ss[..., None]) + np.array([0.46, 0.46, 0.45], F32) * (0.35 * ss)[..., None]
     metal_before = P.metal.copy()
     patina(P, 1.6, 293, radius=S * 3)
     P.metal = np.maximum(P.metal, metal_before * keep_clear)        # no verdigris in the lettering
     vegetation(P, keep_clear)
 
+    kw = {'light': LIGHT['dir']} if LIGHT['dir'] else {}
     col, a = P.render(blur=0.6, shadow_len=s(8), shadow_soft=s(1), ao_radius=s(2.2), ao_strength=0.07, exposure=1.12,
-                      falloff=0.5)
+                      falloff=0.5, **kw)
+    LAST['P'] = P
     if out:
         save(os.path.join(OUT, out), col, a)
     return col, a
 
 
+GEMS = [(16, 16, 10), (W - 16, 16, 10), (16, H_ - 16, 10), (W - 16, H_ - 16, 10), (W // 2, 241, 8)]   # x, y, half box
+
+
+def listen_sprites():
+    """The panel's garnets lit from within, cut from one more render of the panel. The page fades them in with the
+    sound, and flares the centre one when Play is pressed."""
+    def lit(**kw):                       # one render with these parts lit
+        GLOW.update(kw)
+        try:
+            return panel(out=None)
+        finally:
+            GLOW.update(gems=False)
+    col, a = lit(gems=True)
+    for i, (gx, gy, r) in enumerate(GEMS):
+        sl = (slice(s(gy - r), s(gy + r)), slice(s(gx - r), s(gx + r)))
+        save(os.path.join(OUT, f'gem-lit-{i}.png'), col[sl], a[sl])
+
+
+CANDLE = {'left': (-0.80, -0.50, 0.50), 'up': (-0.25, -0.88, 0.55)}   # the light swayed left and swayed up
+
+
+def candle_sprites():
+    """The panel's glints when the candle light sways: what each swayed light adds over the usual one, mostly on the
+    metal (the gilding catches the light, the stone barely changes). Black where nothing changes; the page adds them
+    over the panel (screen) as the light flickers."""
+    base, a = panel(out=None)
+    metal = np.clip(LAST['P'].metal + LAST['P'].gem, 0, 1)
+    for name, d in CANDLE.items():
+        LIGHT['dir'] = d
+        try:
+            col, _ = panel(out=None)
+        finally:
+            LIGHT['dir'] = None
+        g = np.clip(col - base, 0, None) @ np.array([0.3, 0.59, 0.11], F32)          # how much brighter, not its colour
+        g = g * (0.25 + 0.75 * metal) * a
+        g = g[..., None] * np.array([1.0, 0.82, 0.58], F32)                           # in the candle's warm light
+        img = Image.fromarray((np.clip(g * 2.5, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGB')
+        img.save(os.path.join(OUT, f'glint-{name}.jpg'), quality=86, optimize=True)
+
+
+def frame_rivets():
+    """Rivet positions (CSS px) on the frame's inner step: every 30 px or so, away from the corner pieces, the
+    studs halfway along the sides and the title plaque."""
+    t = BAND * 0.8                       # the inner step, measured from the outer edge
+    out = []
+    for x_ in np.arange(48, W - 47, 30.0):
+        if abs(x_ - W / 2) > 14:
+            out.append((x_, H_ - t))
+        if not (L['title'][0] - 10 < x_ < L['title'][2] + 10):
+            out.append((x_, t))
+    for y_ in np.arange(48, H_ - 47, 30.0):
+        if abs(y_ - H_ / 2) > 14:
+            out += [(t, y_), (W - t, y_)]
+    return out
+
+
+INSCRIPTION = [('h', 46, 176, 24), ('h', 344, 474, 24),        # flanking the title
+               ('h', 46, 214, 345), ('h', 306, 474, 345),      # along the bottom, either side of the seal
+               ('v', 60, 166, 19), ('v', 200, 300, 19),        # up the left side, either side of the stud
+               ('v', 60, 166, W - 19), ('v', 200, 300, W - 19)]  # and the right
+
+
+def inscription(h, w):
+    """Lines of invented runes in the stone just inside the frame (a mask over the whole panel): flanking the title,
+    along the bottom and up both sides. Each rune is a stave with two or three straight branches, drawn from a fixed
+    seed, so the text is the same on every render. On the sides the runes stand upright, one under the other."""
+    rng = np.random.default_rng(1800)
+    img = Image.new('L', (w, h), 0)
+    d = ImageDraw.Draw(img)
+    rh, rw, gap = s(6.2), s(3.6), s(2.4)
+    pts = [(gx, gy) for gx in (0, 0.5, 1) for gy in (0, 1 / 3, 2 / 3, 1)]
+
+    def rune(left, top):
+        P_ = lambda p: (left + p[0] * rw, top + p[1] * rh)
+        stave = rng.choice([0, 0.5, 1]) if rng.random() < 0.3 else 0.5
+        d.line([P_((stave, 0)), P_((stave, 1))], fill=255, width=int(S * 0.8))
+        for _ in range(rng.integers(2, 4)):
+            a, b = rng.choice(len(pts), 2, replace=False)
+            if pts[a][0] != pts[b][0]:
+                d.line([P_(pts[a]), P_(pts[b])], fill=255, width=int(S * 0.7))
+
+    def dot(cx, cy):
+        d.ellipse([cx - s(0.5), cy - s(0.5), cx + s(0.5), cy + s(0.5)], fill=255)
+
+    for (kind, a0, a1, c) in INSCRIPTION:
+        pos, end = s(a0), s(a1)
+        step = (rw if kind == 'h' else rh) + gap
+        while pos + step - gap < end:
+            if rng.random() < 0.13:                                   # a word break: a small dot
+                if kind == 'h':
+                    dot(pos + rw * 0.5, s(c))
+                else:
+                    dot(s(c), pos + rh * 0.4)
+                pos += (rw if kind == 'h' else rh) * 0.8 + gap
+                continue
+            if kind == 'h':
+                rune(pos, s(c) - rh / 2)
+            else:
+                rune(s(c) - rw / 2, pos)
+            pos += step
+    return np.asarray(img, F32) / 255
+
+
 def shelter_mask(name):
     """The icon's mask over the whole panel."""
-    cx, cy = next((x_, y_) for n_, x_, y_ in L['shelter'] if n_ == name)
+    cx, cy = next((x_, y_) for n_, x_, y_, _ in L['shelter'] if n_ == name)
     n = s(SOCK)
     m = np.zeros((s(H_), s(W)), F32)
     x0, y0 = s(cx) - n // 2, s(cy) - n // 2
@@ -400,9 +550,9 @@ def shelter_mask(name):
 
 
 def shelter_box(name):
-    """The CSS box around a shelter icon, with a little stone around it (it stops short of the bolt)."""
-    cx, cy = next((x_, y_) for n_, x_, y_ in L['shelter'] if n_ == name)
-    return (cx - 12, cy - 12, cx + 12, cy + 12)
+    """The CSS box around a shelter icon and its caption (it stops short of the bolt and the tray's edge)."""
+    cx, cy = next((x_, y_) for n_, x_, y_, _ in L['shelter'] if n_ == name)
+    return (cx - 15, cy - 15, cx + 15, L['shelterCap'] + 6)
 
 
 def shelter_icons():
@@ -410,7 +560,7 @@ def shelter_icons():
     render of the whole panel, so the stone around the icons matches to the pixel."""
     for state in ('lit', 'worn'):
         col, a = panel(shelter={'outdoors': state, 'indoors': state}, out=None)
-        for name, _, _ in L['shelter']:
+        for name, *_ in L['shelter']:
             x0, y0, x1, y1 = shelter_box(name)
             sl = (slice(s(y0), s(y1)), slice(s(x0), s(x1)))
             save(os.path.join(OUT, f'shelter-{name}-{state}.png'), col[sl], a[sl])
@@ -473,7 +623,7 @@ def draw_shelter(name):
     def fn(d, k):
         n = SOCK * S * k
         c = n / 2
-        v = S * k
+        v = S * k * 0.8                 # drawn a little smaller than the sockets: it sits in a rimmed recess
         rng = np.random.default_rng(1500 if name == 'outdoors' else 1600)
         P_ = lambda x_, y_: (c + x_ * v, c + y_ * v)
         def disc(x_, y_, r): d.ellipse([c + (x_ - r) * v, c + (y_ - r) * v, c + (x_ + r) * v, c + (y_ + r) * v], fill=255)
@@ -814,6 +964,39 @@ def gauge(name, colour):
     save(os.path.join(OUT, f'gauge-{name}.png'), col, a)
 
 
+FLOW_TILE = 128                         # CSS px: the width of one tile of the living gauges' texture
+
+
+def gauge_flows():
+    """The living insides of the two glass gauges, as light that the page slides along inside the glass: slow veins of
+    molten metal for Threat, soft curls of mist for Eeriness. Tileable left to right; written as plain RGBA, added
+    (screen) over the gauge's own picture."""
+    h, w = s(6), s(FLOW_TILE)
+    yy = np.linspace(-1, 1, h, dtype=F32)[:, None]
+    body = np.clip(1 - yy ** 2, 0, 1) ** 0.6                     # fades toward the glass's top and bottom
+    rng = np.random.default_rng
+
+    def tile_noise(sy, sx, seed):
+        n = rng(seed).standard_normal((h, w)).astype(F32)
+        n = ndi.gaussian_filter(n, (sy, sx), mode='wrap')
+        return n / (n.std() + 1e-6)
+
+    # Threat: thin bright veins along the flow, where two slow fields cross zero; hottest at their cores
+    v1, v2 = tile_noise(S * 0.9, S * 9, 950), tile_noise(S * 0.7, S * 5, 951)
+    veins = np.exp(-(v1 / 0.28) ** 2) * 0.8 + np.exp(-(v2 / 0.22) ** 2) * 0.5
+    heat = np.clip(veins * body * (0.6 + 0.4 * tile_noise(S * 2, S * 14, 952)), 0, 1)
+    rgb = np.stack([np.ones_like(heat), 0.42 + 0.45 * heat, 0.10 + 0.25 * heat ** 2], -1)
+    Image.fromarray((np.dstack([rgb, heat[..., None] * 0.95]) * 255).astype(np.uint8), 'RGBA').save(
+        os.path.join(OUT, 'gauge-threat-flow.png'), optimize=True)
+
+    # Eeriness: soft pale curls, broad and slow
+    m1 = tile_noise(S * 1.6, S * 10, 960)
+    curls = np.clip((m1 - 0.2) / 1.4, 0, 1) ** 1.5 * body
+    rgb = np.stack([0.80 + 0 * curls, 0.70 + 0.12 * curls, 1.0 + 0 * curls], -1)
+    Image.fromarray((np.dstack([rgb, curls[..., None] * 0.75]) * 255).astype(np.uint8), 'RGBA').save(
+        os.path.join(OUT, 'gauge-eerie-flow.png'), optimize=True)
+
+
 def goldleaf():
     """A gold-leaf texture for the live lettering (used as a text fill)."""
     h, w = s(24), s(160)
@@ -907,10 +1090,12 @@ def write_layout():
     r.append(f'.sock::before {{ background-size: {len(ICONS) * (SOCK + 2 * PAD)}px {SOCK + 2 * PAD}px; }}')
     for k in ('varL', 'varField', 'varR', 'threat', 'eerie', 'volume', 'bolt'):
         box('.' + k, L[k])
-    for name, _, _ in L['shelter']:
+    for name, *_ in L['shelter']:
         box(f'.shelter-{name}', shelter_box(name))
     cx, cy, rr = L['seal']
     box('.seal', (cx - rr, cy - rr, cx + rr, cy + rr))
+    for i, (gx, gy, gr) in enumerate(GEMS):
+        box(f'.gemlight.g{i}', (gx - gr, gy - gr, gx + gr, gy + gr))
     r.append(f'.arrow::before {{ background-size: {6 * (ARROW + 2 * PAD)}px {ARROW + 2 * PAD}px; }}')
     r.append(f'.knob {{ width: {KNOB[0]}px; height: {KNOB[1]}px; }}')
     r.append(f'.bolt .slide {{ width: {BOLT_KNOB}px; height: {BOLT_KNOB}px; top: {(BOLT[1] - BOLT_KNOB) / 2}px; '
@@ -920,11 +1105,12 @@ def write_layout():
 
 def gauges():
     gauge('threat', (0.74, 0.07, 0.05)); gauge('eerie', (0.40, 0.20, 0.74))
+    gauge_flows()
 
 
 PIECES = {'panel': panel, 'keys': keys, 'sockets': sockets, 'seal': lambda: (seal('play'), seal('pause')),
           'arrows': arrows, 'bolt': lambda: (bolt_plate(), bolt_knob()), 'knob': knob, 'gauges': gauges,
-          'goldleaf': goldleaf, 'shelter': shelter_icons, 'wall': wall, 'layout': write_layout}
+          'goldleaf': goldleaf, 'shelter': shelter_icons, 'listen': listen_sprites, 'candle': candle_sprites, 'wall': wall, 'layout': write_layout}
 if __name__ == '__main__':
     for name in sys.argv[1:] or PIECES:
         PIECES[name]()

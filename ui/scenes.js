@@ -1,25 +1,25 @@
 // The mood table: what each setting does to the wall behind the panel. The default (day, clear, outdoors) is the
 // static wall exactly; everything else only nudges it, so the wall never changes colour or style, it just shifts a
-// little. Tints multiply the finished colour; keep them within about 15 % of 1. See docs/BACKGROUND-PLAN.md.
+// little. Tints multiply the finished colour; keep them within about 25 % of 1. Rules: STYLE.md, "Background".
 
 const mul = (a, b) => a.map((v, i) => v * (Array.isArray(b) ? b[i] : b));
 
 // The light on the stone stays on the left, as on the static wall; only its height changes a little, so the shadows
 // in the joints grow longer at dawn and dusk. tint: the whole wall. win: the daylight a window throws indoors.
 export const TIMES = {
-  dawn:  { keyDir: [-0.82, -0.48, 0.38], tint: [0.94, 0.93, 0.97], win: [0.20, 0.18, 0.20] },
-  day:   { keyDir: [-0.80, -0.50, 0.45], tint: [1.00, 1.00, 1.00], win: [0.30, 0.28, 0.24] },
-  dusk:  { keyDir: [-0.84, -0.46, 0.34], tint: [0.97, 0.92, 0.88], win: [0.24, 0.17, 0.11] },
-  night: { keyDir: [-0.80, -0.50, 0.45], tint: [0.80, 0.83, 0.92], win: [0.06, 0.07, 0.10] },
+  dawn:  { keyDir: [-0.82, -0.48, 0.38], tint: [0.90, 0.89, 0.98], win: [0.28, 0.25, 0.28] },
+  day:   { keyDir: [-0.80, -0.50, 0.45], tint: [1.00, 1.00, 1.00], win: [0.42, 0.39, 0.33] },
+  dusk:  { keyDir: [-0.84, -0.46, 0.34], tint: [1.00, 0.88, 0.78], win: [0.36, 0.24, 0.14] },
+  night: { keyDir: [-0.80, -0.50, 0.45], tint: [0.72, 0.78, 0.94], win: [0.08, 0.10, 0.15] },
 };
 
 // what each weather adds: wet stone, running water, haze, frost, flakes; win dims the window's light
 export const WEATHER = {
   clear: { tint: [1, 1, 1],          win: 1 },
-  fog:   { tint: [0.97, 0.98, 1.0],  win: 0.7,  fog: 1 },
-  rain:  { tint: [0.95, 0.96, 0.98], win: 0.6,  wet: 1, rain: 1 },
-  storm: { tint: [0.9, 0.92, 0.96],  win: 0.45, wet: 1, rain: 1 },
-  snow:  { tint: [0.98, 0.99, 1.02], win: 0.9,  frost: 1, snow: 1 },
+  fog:   { tint: [0.94, 0.96, 1.0],  win: 0.7,  fog: 1 },
+  rain:  { tint: [0.90, 0.93, 0.98], win: 0.6,  wet: 1, rain: 1 },
+  storm: { tint: [0.82, 0.86, 0.95], win: 0.45, wet: 1, rain: 1 },
+  snow:  { tint: [0.96, 0.99, 1.05], win: 0.9,  frost: 1, snow: 1 },
 };
 
 /** The target for these settings. `L` is the location from catalog.js. */
@@ -32,8 +32,8 @@ export function sceneFor(s, L) {
   let tint = mul(T.tint, W.tint);
   let glow = 1, flicker = s.time === 'night' ? 0.03 : 0.015;      // the torch glow breathes a little
   if (inside) { glow = 1.03; flicker += 0.01; }
-  if (underground) { tint = [0.84, 0.82, 0.82]; flicker = 0.05; }
-  tint = mul(tint, 1 - 0.1 * threat);
+  if (underground) { tint = [0.80, 0.77, 0.76]; flicker = 0.05; }
+  tint = mul(tint, 1 - 0.15 * threat);
 
   return {
     keyDir: underground ? TIMES.day.keyDir : T.keyDir,

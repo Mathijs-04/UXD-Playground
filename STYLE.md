@@ -83,8 +83,10 @@ colour. Indoors, a faint, upright patch of window light falls on the wall. A lit
 and a few stems of ivy creep in from the edges, away from the panel; they're part of the wall and don't change. The full plan and reasoning are in `docs/BACKGROUND-PLAN.md`. Rules:
 - **Same world as the panel.** The wall is rendered by `slate2.py` (`wall()`) as maps; the shader relights them with
   `material.py`'s light model and its 1.15 gamma. Never replace it with CSS gradients or a stock texture.
-- **Subtle, always.** No setting changes the wall's colour or style. Keep tints within about 15–20 % of the default,
-  wet and frosted stone close to dry stone, and effects you notice only when you look. One wall for every location.
+- **Subtle, always.** No setting changes the wall's colour or style. Keep tints within about 20–30 % of the default,
+  wet and frosted stone close to dry stone, and effects you notice when you look, not before. (On 2026-12-09 the
+  first, barely visible strengths were raised by about half: the colour shifts were too hard to see.) One wall for
+  every location.
 - **Light stays on the left.** The panel's shadows are baked for it. Time changes only the light's height a little,
   never the side. Only the threat glow (from below) adds another direction.
 - **Effects live on the stone.** Rain darkens the stone and runs faintly down the joints, frost settles on the top
@@ -104,8 +106,31 @@ and a few stems of ivy creep in from the edges, away from the panel; they're par
 - **Hover is subtle:** a slightly brighter state image, never a colour flip.
 - **Chosen, not chosen, can't be chosen.** A two-sided control shows all three: the chosen side in bright gold leaf,
   the other in dull old gold, and a side that can't be chosen tarnished dark with its leaf nearly gone (the shelter
-  icons; `shelter_icons()` in `slate2.py` cuts the lit and worn states from other renders of the panel, so the stone
-  around them matches). Disabled sockets darken the same way.
+  icons and their captions; `shelter_icons()` in `slate2.py` cuts the lit and worn states from other renders of the
+  panel, so the stone around them matches). Disabled sockets darken the same way.
+- **Controls sit in the stone.** Every control has a seat: a recess, a groove or a rim. The shelter's icons each sit
+  in a small round notch with a thin worn-gold rim and the bolt in its own rimmed notch; OUT and IN, small, name the
+  icons for first-time users. No control floats on bare stone.
+- **Nothing pops in.** Every image the interface uses, including hover, pressed and Pause states, is loaded and
+  decoded before the panel fades in (the script after the panel in `index.html` finds them in the stylesheets).
+
+## The living panel
+The panel is a picture that comes alive while the sound plays, and holds still when it stops:
+- **At rest the panel is exactly its picture.** Every living part is an extra layer that is off (or paused) while
+  nothing plays, and off with reduced motion.
+- **Light only, and slow.** Nothing moves position. Light changes: glass gauges with molten veins (Threat) and drifting
+  mist (Eeriness), moving slowly enough to notice only when you look; the garnets glow faintly with the loudness of
+  the sound; candlelight makes the gilding glint and the panel's warm shading breathe with the wall's torch, and
+  lightning flashes in the gold too.
+- **Fantasy, not interface.** A moving light should look like fire, embers or magic in old metal, never like a clean
+  progress bar or a UI highlight. Pressing Play only makes the centre garnet flare up and settle; a gold light running
+  along the divider's cord was tried and removed on 2026-12-09.
+- **Every lit state is rendered, not drawn in CSS.** Lit garnets and the glints come from extra renders of
+  the panel (`listen_sprites()`, `candle_sprites()` in `slate2.py`), so they match it to the pixel. CSS only fades
+  and masks them.
+- **History in the surface.** An inscription in an invented script runs just inside the frame (`inscription()`), its
+  gilding nearly gone; small rivets line the frame, the gilding is chipped and the stone finely scratched. Keep these
+  faint: texture you discover, not decoration you read.
 
 ## Changing the look
 1. Edit `tools/ui-lab/slate2.py`. For a new control, add its rectangle to `L`, a render function and an entry in `PIECES`.
