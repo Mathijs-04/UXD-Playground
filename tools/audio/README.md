@@ -15,6 +15,8 @@ output folder, never into `Audio/` itself.
 The file lists (old name to new name) are at the top of `build.py` and `build_shots.py`. To add new sounds, add
 them there.
 
+The same environment runs the two synthesisers, `tools/music/render.py` and `tools/ui-sounds/render.py`.
+
 ```
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt

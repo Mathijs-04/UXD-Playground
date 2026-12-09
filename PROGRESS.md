@@ -116,18 +116,20 @@ Last updated 2026-12-09.
 ## Current state
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.
+- **Overview:** `README.md`, for anyone opening the repository.
 - **Interface and engine:** run `python -I tools/serve.py` and open http://localhost:8780/ for the interface, or
   http://localhost:8780/admin/ for the engine admin page. Tests: `npm test`.
 - **Visual style:** the rules for the look are in `STYLE.md`. Its images are rendered by `tools/ui-lab/slate2.py` into
-  `ui/`; style tests are in `lab/` (http://localhost:8780/lab/).
+  `ui/`; the wall's test page is in `lab/` (http://localhost:8780/lab/).
 - **Screenshots:** after every bigger interface change, `node tools/screenshot.mjs <name>` saves one to
   `screenshots/` (gitignored), for the project's visual history.
 - **Local only, ignored by Git:**
-  - `Audio-originals/` (143 MB): every file before processing, needed to process it again. It doesn't hold the 9 sounds
+  - `Audio-originals/` (176 MB): every file before processing, needed to process it again. It doesn't hold the 9 sounds
     found on 2026-12-06; their sources are linked in `Audio/CREDITS.md`. The 2026-12-07 sounds are in
     `Audio-originals/oneshots/added-2026-12-07/`, `Audio-originals/oneshots/dragon-studio-2026-12-07/` and
     `Audio-originals/loops/added-2026-12-07/`.
-  - `tools/audio/.venv` (375 MB): the Python environment for the processing scripts.
+  - `tools/audio/.venv` (376 MB): the Python environment for the processing scripts, also used by
+    `tools/music/render.py` and `tools/ui-sounds/render.py`.
 
 ## Not done yet
 1. **Nothing left to find.** Calm desert (`desert-wind` is the main desert loop instead), tavern laughter and mugs were
