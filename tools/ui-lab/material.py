@@ -116,7 +116,6 @@ def slate(h, w, seed, tone=(0.27, 0.30, 0.34), warm=(0.33, 0.30, 0.27), amp=1.0,
 GOLD = ((0.18, 0.11, 0.04), (0.98, 0.80, 0.46))      # (dark, light) for the metal ramp
 BRONZE = ((0.06, 0.045, 0.03), (0.80, 0.60, 0.36))
 IRON = ((0.05, 0.05, 0.055), (0.55, 0.56, 0.58))
-SILVER = ((0.10, 0.11, 0.13), (0.92, 0.93, 0.96))
 
 
 # ------------------------------------------------------------------ the scene: a canvas of maps
@@ -226,23 +225,6 @@ def save(path, col, alpha=None, quality=None):
     else:
         img.save(path, optimize=True)
     return img
-
-
-def parchment(h, w, seed, base=(0.80, 0.68, 0.47)):
-    """Rag paper: soft stains, long fibres, a few dark flecks. Returns height, albedo."""
-    stain = fbm(h, w, [70, 25, 8], [1, 0.6, 0.3], seed)
-    fib = ndi.gaussian_filter(np.random.default_rng(seed + 1).standard_normal((h, w)).astype(F32), (0.6, 7), mode='wrap')
-    fib /= fib.std() + 1e-8
-    fine = noise(h, w, 0.8, seed + 2)
-    fleck = np.clip(noise(h, w, 0.9, seed + 3) - 3.0, 0, 1)
-    H = 0.35 * fib + 0.25 * fine + 0.6 * fbm(h, w, [6, 20], [0.6, 1], seed + 4)
-    t = np.clip(0.5 + 0.28 * stain, 0, 1)[..., None]
-    A = np.array(base, F32) * (1 - 0.35 * t) * (0.94 + 0.04 * fib[..., None] + 0.03 * fine[..., None])
-    A = A * (1 - 0.6 * fleck[..., None])
-    return H.astype(F32), A.astype(F32)
-
-
-BRASS = ((0.10, 0.08, 0.05), (0.86, 0.74, 0.50))
 
 
 # ------------------------------------------------------------------ weathering

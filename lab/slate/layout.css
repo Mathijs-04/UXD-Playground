@@ -1,9 +1,0 @@
-/* written by tools/ui-lab/slate.py */
-.panel { width: 600px; height: 440px; }
-.title { left: 176px; top: 4px; width: 248px; height: 40px; }
-.tray { left: 30px; top: 90px; width: 540px; height: 48px; }
-.threat { left: 40px; top: 180px; width: 520px; height: 16px; }
-.eerie { left: 40px; top: 236px; width: 520px; height: 16px; }
-.textwell { left: 30px; top: 282px; width: 366px; height: 132px; }
-.medallion { left: 432.0px; top: 288.0px; width: 120px; height: 120px; }
-.btn { width: 124px; height: 34px; }
