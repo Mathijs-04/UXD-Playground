@@ -99,6 +99,16 @@ Last updated 2026-12-09.
    between every pair of keyframes, so it glided from each random position to the next. Now each frame is held, and
    every jump is exactly half a tile (no direction), written by `tools/grain/frames.py`.
 
+16. On 2026-12-09, a performance pass for weaker PCs (measured here, scaled to a typical laptop):
+   - Reverb: each side kept two convolvers running, the faded-out one included; a cave's 5.6 s tail, four times, took
+     23% of a fast core offline, so near a weak laptop core's limit. Now only the slot in use is fed (the other is cut
+     off 5 s after a crossfade): half the work.
+   - Wall shader: effects that are off (fog, snow, rain, window, threat, eeriness) are skipped: 14-19% less GPU time
+     (0.13-0.14 ms a frame at 1280x720 on an RTX 5070; roughly 5-10 ms on integrated graphics, at 30 fps).
+   - Panel light loop (candlelight, gem lights): was every display frame, always; now 30 a second while playing and
+     asleep at rest, with time-based fades so it looks the same at any refresh rate.
+   - Decoded audio while playing: 110-200 MB. Not changed.
+
 ## Current state
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.

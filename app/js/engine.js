@@ -18,7 +18,11 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 export const FADERS = { bed: 1, layers: 1, wildlife: 0.7, shots: 0.7, reverb: 1, music: 0.32 };   // music: -10 dB under the bed
 
-/** Two convolvers that crossfade, so a change of space doesn't jump. */
+/** Two convolvers that crossfade, so a change of space doesn't jump. Only the one in use is fed: once the other has
+ *  faded out it's cut off from the input, and with nothing coming in it stops working. A convolver is the costliest
+ *  thing in the engine (a cave's 5-6 s tail, fed, takes a few percent of a fast core; several times that on a weak
+ *  laptop), and both used to run all the time. */
+const IDLE_AFTER = 5;          // seconds after a crossfade before the faded-out slot is cut off (its fade: 0.8 s)
 class Space {
   constructor(ctx, dest) {
     this.ctx = ctx; this.key = null; this.active = 0;
@@ -26,9 +30,15 @@ class Space {
     this.out = ctx.createGain(); this.out.connect(dest);
     this.slots = [0, 1].map(() => {
       const conv = ctx.createConvolver(), gain = ctx.createGain();
-      gain.gain.value = 0; this.input.connect(conv); conv.connect(gain); gain.connect(this.out);
-      return { conv, gain };
+      gain.gain.value = 0; conv.connect(gain); gain.connect(this.out);
+      return { conv, gain, fed: false, idle: null };
     });
+  }
+  _feed(slot, on) {
+    clearTimeout(slot.idle); slot.idle = null;
+    if (on && !slot.fed) this.input.connect(slot.conv);
+    if (!on && slot.fed) this.input.disconnect(slot.conv);
+    slot.fed = on;
   }
   set(name, eerie) {
     const key = `${name}:${eerieStep(eerie)}`;
@@ -39,7 +49,11 @@ class Space {
     buf.copyToChannel(l, 0); buf.copyToChannel(r, 1);
     const next = this.key === null ? this.active : 1 - this.active, prev = this.slots[this.active];
     this.slots[next].conv.buffer = buf;
-    if (next !== this.active) prev.gain.gain.setTargetAtTime(0, t, 0.8);
+    this._feed(this.slots[next], true);
+    if (next !== this.active) {
+      prev.gain.gain.setTargetAtTime(0, t, 0.8);
+      clearTimeout(prev.idle); prev.idle = setTimeout(() => this._feed(prev, false), IDLE_AFTER * 1000);
+    }
     this.slots[next].gain.gain.setTargetAtTime(spec.level, t, 0.8);
     this.active = next; this.key = key; this.name = name;
     return true;
