@@ -1,11 +1,17 @@
 # Plan: a background that reacts to the scene
 
-Status: built on 2026-12-09 (steps 1–6). Step 7 is still open. Read `STYLE.md` first: everything here has to follow it.
+Status: built on 2026-12-09 (steps 1–6). Step 7 was tried and dropped on 2026-12-09: one wall for every location. Read `STYLE.md` first: everything here has to follow it.
 
 What turned out different from the plan:
-- The light gathers in a soft pool around the panel (`uPool` in `ui/backdrop.js`), like the old torch-lit wall. Without
-  it the wall was lit evenly to the edges and pulled the eye away.
-- Wet stone needed its own sky reflection on upward faces. A plain specular highlight is invisible head-on.
+- **Revised on 2026-12-09: the original wall, with subtle effects.** The first build drew a new wall and lit it with
+  strong, coloured light per setting. That changed the look too much, so the wall is the original one again (the first
+  `backdrop()`, same seeds, now written as maps) and the live default (day, clear, outdoors) matches the static
+  `backdrop.jpg` to within a level or two out of 255. Every setting only nudges it: time and weather tint the wall by
+  at most about 20 %, wet stone is up to 10 % darker, frost is a faint lightening of the stones' top edges, fog is a thin
+  warm haze, threat a faint red from below, eeriness drains a little colour, lightning is a short soft glint. The
+  window patch indoors stands nearly straight (a lean of 0.1) and is faint.
+- The torch glow from the upper left and the vignette are the static wall's own, in the shader: the light pools on the
+  left and falls off toward the edges, as it always did.
 - The lab page shows a still copy of the panel, not the real controls. The real page is checked with
   `tools/screenshot.mjs --setup "engine.set({...})"`.
 
@@ -45,14 +51,17 @@ These come on top of `STYLE.md`:
 
 ## How it works
 ### Offline (Python)
-`wall()` in `tools/ui-lab/slate2.py` (it replaced `backdrop()`) writes maps instead of one lit picture:
+`wall()` in `tools/ui-lab/slate2.py` (it replaced `backdrop()`, and draws the same wall) writes maps instead of one
+lit picture:
 
 | File | Contents |
 |---|---|
 | `ui/img/wall-albedo.jpg` | stone colour without light |
-| `ui/img/wall-normal.png` | the normal map from the height field (RG = normal x/y), with ambient occlusion in B |
-| `ui/img/wall-masks.png` | R: paths where rain runs (along the mortar and down the stone faces). G: top edges of the stones, where frost and snow settle. B: deep crevices, where fog and darkness gather |
-| `ui/img/backdrop.jpg` | stays: the day look, as a fallback without WebGL |
+| `ui/img/wall-normal.jpg` | RG: the normal from the height field. B: the height (1.0 = `WALL_HMAX` = 24 texels), for cast shadows |
+| `ui/img/wall-masks.jpg` | R: the joints, where rain runs. G: the stones' top edges, where frost settles. B: ambient occlusion |
+| `ui/img/backdrop.jpg` | the wall lit as it always was (byte-identical to the original), as a fallback without WebGL |
+
+The maps are JPEG without chroma subsampling (1.5 MB together): the wall is shown blurred, so it doesn't show.
 
 Size: 1600 × 1000, as now. It's shown blurred, so it doesn't need to be bigger.
 
@@ -80,7 +89,7 @@ Size: 1600 × 1000, as now. It's shown blurred, so it doesn't need to be bigger.
 The light still follows the settings, so you can see the mood you're setting up. But nothing moves until you press
 Play: the world is still. Pressing Play starts the drift and flicker. This ties the background to the sound.
 
-## The mood table (first guesses, tune by eye)
+## The mood table (the first plan; the built values are subtler, see `ui/scenes.js`)
 | Setting | Light |
 |---|---|
 | Dawn | cool rose-grey, low and soft, a little haze |
@@ -113,8 +122,9 @@ Play: the world is still. Pressing Play starts the drift and flicker. This ties 
      first.
    - Check CPU and GPU use while playing.
    - Save a history screenshot.
-7. **Later, optional:** a few wall surfaces per location group, lit the same way: dressed stone (default), rough cave
-   rock (underground), dark timber (tavern). This shows *where* you are without needing a picture per location.
+7. **Dropped:** a few wall surfaces per location group, lit the same way (dressed stone, fieldstone, rock, sandstone,
+   timber). It was built and then reverted on 2026-12-09: the background stays the one dressed-stone wall everywhere,
+   and only its light follows the settings.
 
 ## Decisions (were open questions)
 - **Surface:** the dressed stone wall. The table could still get the same treatment later: only the maps would change.

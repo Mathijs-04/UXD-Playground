@@ -56,11 +56,12 @@ Last updated 2026-12-07.
    - **Random:** now gives every fitting loop a fair chance and never picks the current one again.
 
 11. On 2026-12-09, made the background react to the scene (`docs/BACKGROUND-PLAN.md`):
-   - **Wall:** a new weathered stone wall, rendered as maps by `slate2.py` and relit live in WebGL 2
-     (`ui/backdrop.js`, mood table in `ui/scenes.js`). Without WebGL 2 the static wall stays.
-   - **What changes:** light per time of day, a window patch indoors, a torch at night and underground, wet stone and
-     running water in rain, lightning in storms (thunder now sounds after the flash), frost and a few flakes in snow,
-     fog banks, a red glow for threat and drained colour with wisps for eeriness.
+   - **Wall:** the original stone wall, rendered as maps by `slate2.py` and relit live in WebGL 2 (`ui/backdrop.js`,
+     mood table in `ui/scenes.js`). By default it looks exactly like the static wall, which stays without WebGL 2.
+   - **What changes, all subtly:** the tone per time of day, a faint upright window patch indoors, slightly wet stone
+     and faint running water in rain, a short soft glint of lightning in storms (thunder now sounds after the flash),
+     a little frost and a few flakes in snow, a thin haze in fog, a faint red glow for threat and a little drained
+     colour for eeriness. A first, stronger version with a new wall was replaced the same day.
    - **Rules:** a Background section in `STYLE.md`. Lab page: `lab/backdrop/`.
 
 ## Current state
@@ -93,8 +94,6 @@ Last updated 2026-12-07.
 5. **Browser testing:** Firefox and Safari haven't been tested. Chrome decodes all 138 files and runs the engine.
 6. **More interface.** Later ideas from the plan: Encounter button, saved scenes, share links, "DM is talking" button,
    sound board, travel mode, sound filters. New parts follow `STYLE.md`.
-7. **Wall surfaces per location (optional).** Cave rock underground, timber in the tavern, lit the same way. Step 7
-   of `docs/BACKGROUND-PLAN.md`.
 
 ## Adding new sounds
 - **Your own finds:** drop the files into `Audio/` with a link to where each came from. They then get trimmed, levelled,

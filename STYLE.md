@@ -75,17 +75,20 @@ The old interface's wording sounded generated. Rules:
   the chosen loop in brackets.
 
 ## Background
-The wall behind the panel is live (`ui/backdrop.js`, with the mood table in `ui/scenes.js`). Its surface stays the same;
-only its light follows the settings: time sets the light, weather adds one layer (wet stone, fog, frost, lightning),
-threat brings a red glow up from the floor, eeriness drains the colour. Indoors, the daylight falls through an arched
-window as a patch on the wall. The full plan and reasoning are in `docs/BACKGROUND-PLAN.md`. Rules:
+The wall behind the panel is live (`ui/backdrop.js`, with the mood table in `ui/scenes.js`). It is the original dark
+stone wall with its warm torch glow from the upper left, and by day in clear weather it looks exactly like the static
+picture. The settings only nudge it: time shifts its tone a little, weather adds one faint layer (slightly wet stone,
+a thin haze, a little frost, a short soft glint of lightning), threat a faint red from below, eeriness drains a little
+colour. Indoors, a faint, upright patch of window light falls on the wall. The full plan and reasoning are in `docs/BACKGROUND-PLAN.md`. Rules:
 - **Same world as the panel.** The wall is rendered by `slate2.py` (`wall()`) as maps; the shader relights them with
   `material.py`'s light model and its 1.15 gamma. Never replace it with CSS gradients or a stock texture.
-- **Light stays in the top left.** The panel's shadows are baked for it. Time changes colour, strength and height,
-  never the side. Only the torch (lower left) and the threat glow (from below) add other directions.
-- **Effects live on the stone.** Rain glistens on upward faces and runs down the stains, frost settles on the ledges,
-  fog drifts in banks, raindrops and lightning show in the window's light. No flat overlays.
-- **The panel wins.** The background around the panel stays at most a third as bright as the panel (now 0.10–0.26 of
+- **Subtle, always.** No setting changes the wall's colour or style. Keep tints within about 15–20 % of the default,
+  wet and frosted stone close to dry stone, and effects you notice only when you look. One wall for every location.
+- **Light stays on the left.** The panel's shadows are baked for it. Time changes only the light's height a little,
+  never the side. Only the threat glow (from below) adds another direction.
+- **Effects live on the stone.** Rain darkens the stone and runs faintly down the joints, frost settles on the top
+  edges, fog drifts in thin banks, raindrops show in the window's light. No flat overlays.
+- **The panel wins.** The background around the panel stays at most a third as bright as the panel (now about 0.08–0.13 of
   it), low in saturation except the deep threat red. The vignette and the blur stay.
 - **Slow.** Changes fade over a few seconds, like the audio. Only the torch flickers, and lightning is short. Nothing
   moves while the sound is stopped, and nothing moves at all with reduced motion.
