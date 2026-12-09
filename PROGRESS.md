@@ -109,6 +109,10 @@ Last updated 2026-12-09.
      asleep at rest, with time-based fades so it looks the same at any refresh rate.
    - Decoded audio while playing: 110-200 MB. Not changed.
 
+17. On 2026-12-09, phones in portrait: the panel overflowed to the right; the stage's grid cell now stays the
+   screen's size, so the scaled panel fits the width and is centred. Not otherwise made for mobile.
+   Screenshot: `screenshots/2026-12-09-mobile-portrait.png`.
+
 ## Current state
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.
