@@ -14,17 +14,19 @@ Both pages need a local server: browsers won't load JavaScript modules or audio 
 |---|---|
 | `index.html`, `ui/` | The interface at `/`: pre-rendered images made by `tools/ui-lab/slate2.py`, live controls on top. Its rules are in `STYLE.md` |
 | `ui/backdrop.js`, `ui/scenes.js` | The wall behind the panel, relit live by the settings (`docs/BACKGROUND-PLAN.md`) |
+| `ui/sfx.js`, `ui/sfx/` | The panel's own click sounds, synthesised by `tools/ui-sounds/render.py` (rules: `STYLE.md`, "Sound of the panel") |
 | `admin/index.html`, `admin/admin.css`, `admin/admin.js` | The admin page at `/admin/`: Settings on the left; on the right a Log panel with what plays now and every event |
 | `app/js/catalog.js` | All 138 sounds with their tags, the weathers, and the 10 locations |
 | `app/js/director.js` | Decides what plays. No audio code, so it's tested in Node |
 | `app/js/space.js` | The 8 acoustic spaces, generated in code, and the Inside filter |
-| `app/js/buffers.js` | Loads and decodes files, and lets go of them |
+| `app/js/buffers.js` | Loads and decodes files and lets go of them |
 | `app/js/engine.js` | The Web Audio side: loops, one-shots, reverb, the hush, the music bus, the limiter |
 | `app/js/music.js` | The music test: which music layers play how loud, when phrases come. No audio code |
 | `tools/music/render.py`, `check.py` | Synthesise the music into `Audio/music/`, and measure it (`docs/MUSIC-TEST-PLAN.md`) |
 | `tests/catalog.test.js` | Every file exists and is used, every tag is valid, every location has loops and one-shots |
 | `tests/director.test.js` | The rules: no birds at night, monsters closer with Threat, a gentle hush, and more |
 | `tests/music.test.js` | The music rules: silent when off, layers only rise with the mood, no calm phrases above Threat 0.7 |
+| `tests/sfx.test.js` | Every panel sound variant exists, and no file in `ui/sfx/` is unused |
 | `tools/serve.py` | Local server with the right file types. An optional port: `tools/serve.py 8781` |
 | `tools/screenshot.mjs` | Saves a full-size screenshot of the page to `screenshots/` (gitignored) |
 

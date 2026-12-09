@@ -132,6 +132,31 @@ The panel is a picture that comes alive while the sound plays, and holds still w
   gilding nearly gone; small rivets line the frame, the gilding is chipped and the stone finely scratched. Keep these
   faint: texture you discover, not decoration you read.
 
+## Sound of the panel
+- **Light clicks, like a clicky button.** Keys, variant arrows, the bolt and the seal are small clicks: a soft snap
+  and a few milliseconds of noisy body in the upper mids (about 0.7–4.5 kHz), then a smaller catch just after. Nothing
+  rings long enough to have a pitch (tuned ringing sounded like a wood chime or bamboo), there's barely any low end
+  (heavy clicks were too heavy), nothing above 7 kHz, and peaks are capped at -9 dB, no higher than a socket (harsh).
+  All three were rejected by ear on 2026-12-09. The bolt is the fullest of them (a catch, then a click as it seats,
+  slightly lower going in); arrows the smallest; the seal a crisp click with a latch after it.
+- **The brass sockets ring, the dials tick, but they belong with the clicks.** Sockets click into a detent with a
+  short ring and dials ratchet one tick per notch (higher as the value rises). Mathijs liked both, then found them too
+  far from the light clicks, so on 2026-12-09 they were moved toward them: both lost everything above 8 kHz and the
+  room's early echoes. The sockets then went further ("clickier, less echoey"): the click home is one of the panel's
+  clicks with only a brief brass glint, the catch sits 12–16 ms before it (further apart, two hits read as an echo),
+  and the room is almost dry. The dial ticks were approved as they are.
+- **Only a change makes a sound.** Choosing what's already chosen, or a choice that isn't available, is silent; so is
+  taking hold of the bolt. Only the bolt landing at the other end sounds.
+- **Synthesised, not sourced.** `tools/ui-sounds/render.py` makes every sound from struck modes, noise and one small
+  stone room, in several variants; `ui/sfx.js` plays a different variant each time with a hair of pitch and level
+  variation. Tune a sound in the renderer, or its level with the trim in `SOUNDS` in `ui/sfx.js`.
+- **On press, not on release,** like a real control; on the keyboard when activated (read before the action, so
+  a keyboard press is judged the same way).
+- **Silent while the soundscape plays.** The DM adjusting a running scene shouldn't click over it, so every panel
+  sound is muted while it plays and comes back on pause (decided 2026-12-09), Pause itself included. Only Play
+  clicks, since it's pressed while all is still quiet.
+- **They follow the volume knob.**
+
 ## Changing the look
 1. Edit `tools/ui-lab/slate2.py`. For a new control, add its rectangle to `L`, a render function and an entry in `PIECES`.
 2. Render: `python -I tools/ui-lab/slate2.py [piece ...]` writes `ui/img/` and `ui/layout.css`. The panel takes about

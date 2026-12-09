@@ -80,6 +80,13 @@ Last updated 2026-12-09.
      that glow with the sound, the centre one flaring when Play is pressed; candlelight glints
      on the gilding that follow the wall's torch, and lightning in the gold.
 
+13. On 2026-12-09, sounds for the panel itself (rules in `STYLE.md`, "Sound of the panel"): every control has a
+   sound made of its material, synthesised by `tools/ui-sounds/render.py` into `ui/sfx/` (7 sounds, 23 variants)
+   and played by `ui/sfx.js`, only when a press changes something. After a first listen the sockets and dial ticks
+   were kept; the keys, arrows, bolt and seal were rebuilt three times (wood chime, then too heavy and harsh),
+   ending as light, pitchless clicks like a clicky button, a little quieter than the sockets. While the soundscape plays they're silent, Pause included;
+   only Play clicks.
+
 ## Current state
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.

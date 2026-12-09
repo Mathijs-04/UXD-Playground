@@ -4,6 +4,8 @@ Where each sound came from, for sounds whose source is known.
 
 Everything in `music/` is synthesised by `tools/music/render.py` (numpy and scipy, fixed seed). No outside sources:
 no samples, recordings or impulse responses.
+The panel's own click sounds (`ui/sfx/`, outside this folder) are synthesised the same way, by
+`tools/ui-sounds/render.py`.
 
 | File | Original | Author | Licence | Changes |
 |---|---|---|---|---|

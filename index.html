@@ -75,6 +75,7 @@ import { LOCATIONS } from './app/js/catalog.js';
 import { Engine } from './app/js/engine.js';
 import { createBackdrop } from './ui/backdrop.js';
 import { sceneFor } from './ui/scenes.js';
+import { createSfx } from './ui/sfx.js';
 
 const $ = id => document.getElementById(id);
 const engine = new Engine({ audioBase: 'Audio/' });
@@ -100,12 +101,39 @@ const TIMES = ['dawn', 'day', 'dusk', 'night'];
 const WEATHERS = ['clear', 'fog', 'rain', 'storm', 'snow'];
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
+// The panel's own sounds (ui/sfx.js). A control sounds the moment it's pressed, as a real one would, and on the
+// keyboard when it's activated, but only if the press changes something: choosing what's already chosen, or a
+// choice that isn't available, is silent. `name` may be a function that picks the sound then, or returns null.
+// While the soundscape plays they're all silent, the seal's pause press included: the DM adjusting the scene
+// shouldn't click over it. The seal's click on Play still sounds, since it's pressed while all is quiet.
+const sfx = createSfx({ muted: () => engine.playing });
+const changes = b => b.getAttribute('aria-checked') !== 'true' && b.getAttribute('aria-disabled') !== 'true';
+function press(el, name) {
+  const go = () => { const n = typeof name === 'function' ? name() : name; if (n) sfx.play(n, { pan: sfx.panOf(el) }); };
+  el.addEventListener('pointerdown', e => { if (e.button === 0) go(); });
+  el.addEventListener('click', e => { if (e.detail === 0) go(); }, true);     // Enter or Space; before the action
+}
+// Dials tick once per notch (every 4 of 100) as they move, higher as the value rises; never faster than a tick
+// every 35 ms, so a fast drag rattles rather than buzzes.
+function ticks(input, lo, hi) {
+  let notch = Math.floor(input.value / 4), at = 0;
+  input.addEventListener('input', () => {
+    const n = Math.floor(input.value / 4), now = performance.now();
+    if (n === notch) return;
+    notch = n;
+    if (now - at < 35) return;
+    at = now;
+    sfx.play('tick', { pan: sfx.panOf(input), rate: lo + (hi - lo) * input.value / 100 });
+  });
+}
+
 function make(parent, cls, label, onclick, role = 'radio') {
   const b = document.createElement('button');
   b.className = cls; b.setAttribute('role', role); b.setAttribute('aria-label', label); b.onclick = onclick;
   parent.append(b); return b;
 }
 const keys = LOC_IDS.map((id, i) => make($('keys'), `key k${i}`, LOCATIONS[id].label, () => engine.set({ loc: id, base: null })));
+keys.forEach(b => press(b, () => changes(b) ? 'key' : null));
 const times = TIMES.map((t, i) => make($('times'), `sock s${i}`, cap(t), () => engine.set({ time: t })));
 const weathers = WEATHERS.map((w, i) => make($('weathers'), `sock s${i + 4}`, cap(w), e => {
   if (e.currentTarget.getAttribute('aria-disabled') !== 'true') engine.set({ weather: w });
@@ -120,6 +148,10 @@ function step(dir) {
 }
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
+[...times, ...weathers].forEach(b => press(b, () => changes(b) ? 'socket' : null));
+press($('prev'), 'arrow'); press($('next'), 'arrow');
+press($('seal'), 'seal-play');
+ticks($('threat'), 0.9, 1.25); ticks($('eerie'), 0.9, 1.25); ticks($('volume'), 0.72, 0.95);
 $('threat').oninput = e => { engine.set({ threat: e.target.value / 100 }); paintGauges(); };
 $('eerie').oninput = e => { engine.set({ eerie: e.target.value / 100 }); paintGauges(); };
 $('volume').oninput = e => { engine.setVolume(e.target.value / 100); render(); };
@@ -127,7 +159,15 @@ $('volume').oninput = e => { engine.setVolume(e.target.value / 100); render(); }
 // A click alone doesn't move it: like a real bolt, it has to be slid.
 const bolt = $('bolt'), slide = $('slide');
 const boltLocked = () => !!LOCATIONS[engine.state().settings.loc].indoor;
-const setInside = v => { if (!boltLocked()) engine.set({ inside: v }); render(); };
+// the bolt sounds only as it falls into place at the other end: a heavy click, shot home going in, drawn back going out
+const setInside = v => {
+  const was = !!engine.state().settings.inside;
+  if (!boltLocked()) {
+    engine.set({ inside: v });
+    if (v !== was) sfx.play(v ? 'bolt-in' : 'bolt-out', { pan: sfx.panOf(bolt) });
+  }
+  render();
+};
 let drag = null;
 bolt.addEventListener('pointerdown', e => {
   if (boltLocked()) return;
@@ -243,6 +283,7 @@ function render() {
   if (document.activeElement !== $('eerie')) $('eerie').value = Math.round(s.eerie * 100);
   paintGauges();
   $('volume').value = Math.round(st.volume * 100);
+  sfx.setVolume(st.volume);
   $('knob').style.left = `calc(${st.volume} * (100% - 16px) + 2px)`;
   const inside = !!(L.indoor || s.inside);
   $('bolt').setAttribute('aria-checked', inside); $('bolt').setAttribute('aria-disabled', !!L.indoor);
