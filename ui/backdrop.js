@@ -90,7 +90,10 @@ void main() {
   vec2 s = gl_FragCoord.xy / uRes; s.y = 1. - s.y;                 // screen, y down
   float a = uRes.x / uRes.y;
   vec2 P = vec2(s.x * a, s.y);
-  vec2 w = a > uWallAspect ? vec2(s.x, .5 + (s.y - .5) * uWallAspect / a) : vec2(.5 + (s.x - .5) * a / uWallAspect, s.y);
+  // the wall covers a box 20 CSS px past each edge, as the static picture does, so the two line up exactly
+  vec2 R = uRes + 2. * uPad, sv = (s * uRes + uPad) / R;
+  float ap = R.x / R.y;
+  vec2 w = ap > uWallAspect ? vec2(sv.x, .5 + (sv.y - .5) * uWallAspect / ap) : vec2(.5 + (sv.x - .5) * ap / uWallAspect, sv.y);
 
   vec3 alb = pow(texture(uAlb, w).rgb, vec3(1.15));
   vec4 nt = texture(uNrm, w);
@@ -148,9 +151,8 @@ void main() {
   col += vec3(.012, .016, .015) * wisp * uEerie;
 
   // the renderer's gamma, then the page's vignette as CSS drew it over the picture (ellipse at 50% 48%,
-  // farthest corner, clear to 10 %, 82 % black at 70 %, on a box 20 CSS px past each edge)
+  // farthest corner, clear to 10 %, 82 % black at 70 %, on the same padded box)
   col = pow(max(col, 0.), vec3(1. / 1.15));
-  vec2 sv = (s * uRes + uPad) / (uRes + 2. * uPad);
   vec2 e = (sv - vec2(.5, .48)) / vec2(.5, .48);
   col *= 1. - .82 * clamp((length(e) / 1.4743 - .1) / .6, 0., 1.);
   o = vec4(col + (hash(gl_FragCoord.xy + uT) - .5) / 255., 1.);
@@ -159,7 +161,7 @@ void main() {
 const UNIFORMS = ['uAlb', 'uNrm', 'uMsk', 'uRes', 'uTexel', 'uT', 'uHmax', 'uWallAspect', 'uKeyDir', 'uAmb', 'uGlow',
   'uTint', 'uWin', 'uWinCol', 'uWinRect', 'uWet', 'uRain', 'uFog', 'uFrost', 'uSnow', 'uThreat', 'uEerie', 'uFlash',
   'uFogCol', 'uPad'];
-const WALL = { w: 1600, h: 1000, hmax: 24 };   // must match WALL and WALL_HMAX in slate2.py
+const WALL = { w: 1600, h: 1000, hmax: 30 };   // must match WALL and WALL_HMAX in slate2.py
 const SCALE = 0.5;                             // drawn at half the screen's CSS size: the blur comes free
 const MAX_W = 1280;                            // and never wider than this, so big screens cost the same
 const FPS = 30;

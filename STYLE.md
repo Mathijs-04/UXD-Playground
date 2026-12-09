@@ -79,7 +79,8 @@ The wall behind the panel is live (`ui/backdrop.js`, with the mood table in `ui/
 stone wall with its warm torch glow from the upper left, and by day in clear weather it looks exactly like the static
 picture. The settings only nudge it: time shifts its tone a little, weather adds one faint layer (slightly wet stone,
 a thin haze, a little frost, a short soft glint of lightning), threat a faint red from below, eeriness drains a little
-colour. Indoors, a faint, upright patch of window light falls on the wall. The full plan and reasoning are in `docs/BACKGROUND-PLAN.md`. Rules:
+colour. Indoors, a faint, upright patch of window light falls on the wall. A little moss grows in the lower joints
+and a few stems of ivy creep in from the edges, away from the panel; they're part of the wall and don't change. The full plan and reasoning are in `docs/BACKGROUND-PLAN.md`. Rules:
 - **Same world as the panel.** The wall is rendered by `slate2.py` (`wall()`) as maps; the shader relights them with
   `material.py`'s light model and its 1.15 gamma. Never replace it with CSS gradients or a stock texture.
 - **Subtle, always.** No setting changes the wall's colour or style. Keep tints within about 15–20 % of the default,
@@ -96,10 +97,15 @@ colour. Indoors, a faint, upright patch of window light falls on the wall. The f
 
 ## Controls
 - **They behave like what they look like.** The shelter bolt looks like a lever you slide, so it can be dragged, and it
-  snaps to either end. Clicks and the keyboard work too.
+  snaps to whichever end is nearer. A click alone doesn't move it, and the icons beside it can't be clicked: like a
+  real bolt, it has to be slid. The keyboard works too (arrow keys, Space, Enter).
 - **Every control works with the keyboard and has a label.** Use `role`, `aria-label`, `aria-checked` and
   `aria-disabled`. Focus shows as a thin dotted gold outline.
 - **Hover is subtle:** a slightly brighter state image, never a colour flip.
+- **Chosen, not chosen, can't be chosen.** A two-sided control shows all three: the chosen side in bright gold leaf,
+  the other in dull old gold, and a side that can't be chosen tarnished dark with its leaf nearly gone (the shelter
+  icons; `shelter_icons()` in `slate2.py` cuts the lit and worn states from other renders of the panel, so the stone
+  around them matches). Disabled sockets darken the same way.
 
 ## Changing the look
 1. Edit `tools/ui-lab/slate2.py`. For a new control, add its rectangle to `L`, a render function and an entry in `PIECES`.

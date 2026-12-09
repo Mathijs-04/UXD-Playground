@@ -35,8 +35,8 @@ L = {
     'seal': (260, 302, 33),
     'labels': [('LOCATION', 28, 42, 'l'), ('VARIANT', 28, 196, 'l'), ('TIME OF DAY', 276, 42, 'l'),
                ('WEATHER', 276, 104, 'l'), ('THREAT', 276, 166, 'l'), ('EERINESS', 276, 204, 'l'),
-               ('VOLUME', 28, 277, 'l'), ('SHELTER', 400, 271, 'c'),
-               ('OUTDOORS', 363, 294, 'r'), ('INDOORS', 437, 294, 'l')],
+               ('VOLUME', 28, 277, 'l'), ('SHELTER', 400, 271, 'c')],
+    'shelter': [('outdoors', 350, 294), ('indoors', 450, 294)],     # icons either side of the bolt: centre x, y
 }
 BOLT = (64, 22)
 BOLT_SLOT = (12, 52)                    # the slot the knob slides in, x within the plate
@@ -95,6 +95,7 @@ def cut_edge(mask, width):
 
 
 WORN_GOLD = ((0.26, 0.17, 0.06), (0.82, 0.64, 0.34))   # dull old gold under the bright leaf
+DARK_BRONZE = ((0.07, 0.05, 0.03), (0.30, 0.22, 0.12))  # a label that's out of use: tarnished, the leaf nearly gone
 
 
 def engrave(P, mask, depth, seed, infill=GOLD, wear=0.3, grime=0.75, edge=0.0, level=0.35, glow=0.0, base=None):
@@ -169,54 +170,64 @@ def vegetation(P, keep_clear):
     P.A = P.A * (1 - moss[..., None] * 0.85) + mcol * (moss[..., None] * 0.85)
     P.H += moss * (s(0.35) + fuzz * S * 0.15)
 
-    # ivy: stems, then leaves stamped along them
-    rng = np.random.default_rng(1210)
-    big = 2
+    ivy(P, IVY, S, S, 1210)
+
+
+def ivy(P, paths, pos, size, seed, shade=1.0, autumn=True):
+    """Ivy: stems along each path, then leaves stamped along them. pos: plate pixels per path unit. size: plate pixels
+    per CSS px of leaf (the panel uses S for both; the wall behind it has bigger leaves on bigger stones).
+    shade: how bright and green the leaves are (the wall's ivy is dimmer and duller). autumn: a few orange leaves."""
+    h, w = P.h, P.w
+    rng = np.random.default_rng(seed)
+    big, r = 2, size / pos                       # r: path units per leaf unit
     stem_img, leaf_img, tone_img, vein_img = (Image.new('L', (w * big, h * big), 0) for _ in range(4))
     ds, dl, dt, dv = (ImageDraw.Draw(i) for i in (stem_img, leaf_img, tone_img, vein_img))
-    for path in IVY:
+    for path in paths:
         pts = np.array(path, F32)
         # resample the path smoothly
         t = np.linspace(0, 1, len(pts))
         tt = np.linspace(0, 1, 60)
         sm = np.stack([np.interp(tt, t, pts[:, 0]), np.interp(tt, t, pts[:, 1])], 1)
         sm = ndi.gaussian_filter1d(sm, 2, axis=0, mode='nearest')
-        ds.line([(px * S * big, py * S * big) for px, py in sm], fill=255, width=int(S * big * 1.1), joint='curve')
+        ds.line([(px * pos * big, py * pos * big) for px, py in sm], fill=255, width=int(size * big * 1.1), joint='curve')
         seg = np.cumsum(np.r_[0, np.hypot(*np.diff(sm, axis=0).T)])
         side = 1
-        for dist in np.arange(4, seg[-1], 9):
+        for dist in np.arange(4 * r, seg[-1], 9 * r):
             k = np.searchsorted(seg, dist)
             k = min(k, len(sm) - 2)
             (px, py), (qx, qy) = sm[k], sm[k + 1]
             ang = np.arctan2(qy - py, qx - px) + side * np.radians(rng.uniform(55, 95))
             side = -side
-            size = rng.uniform(6.5, 9.5) * (0.7 + 0.3 * (1 - dist / seg[-1]))
-            stalk = size * 0.45
+            lsz = rng.uniform(6.5, 9.5) * (0.7 + 0.3 * (1 - dist / seg[-1])) * r
+            stalk = lsz * 0.45
             bx, by = px + np.cos(ang) * stalk, py + np.sin(ang) * stalk
-            ds.line([(px * S * big, py * S * big), (bx * S * big, by * S * big)], fill=255, width=int(S * big * 0.5))
+            ds.line([(px * pos * big, py * pos * big), (bx * pos * big, by * pos * big)], fill=255, width=int(size * big * 0.5))
             rot = ang - np.pi / 2
             ca, sa_ = np.cos(rot), np.sin(rot)
-            poly = [((bx + (lx * ca - ly * sa_) * size) * S * big, (by + (lx * sa_ + ly * ca) * size) * S * big) for lx, ly in IVY_LEAF]
+            poly = [((bx + (lx * ca - ly * sa_) * lsz) * pos * big, (by + (lx * sa_ + ly * ca) * lsz) * pos * big) for lx, ly in IVY_LEAF]
             tone = int(rng.uniform(60, 255))
             dl.polygon(poly, fill=255)
             dt.polygon(poly, fill=tone)
-            tip = ((bx + (-sa_) * size * 0.85) * S * big, (by + ca * size * 0.85) * S * big)
-            dv.line([(bx * S * big, by * S * big), tip], fill=255, width=max(1, int(S * big * 0.3)))
-    down = lambda im: ndi.gaussian_filter(np.asarray(im.resize((w, h), Image.LANCZOS), F32) / 255, S * 0.25)
+            tip = ((bx + (-sa_) * lsz * 0.85) * pos * big, (by + ca * lsz * 0.85) * pos * big)
+            dv.line([(bx * pos * big, by * pos * big), tip], fill=255, width=max(1, int(size * big * 0.3)))
+    down = lambda im: ndi.gaussian_filter(np.asarray(im.resize((w, h), Image.LANCZOS), F32) / 255, size * 0.25)
     stem, leaf, tone, vein = down(stem_img), down(leaf_img), down(tone_img), down(vein_img) * down(leaf_img)
     tone = np.where(leaf > 0.05, tone / np.maximum(leaf, 0.05), 0)
     body = np.clip(leaf * 1.2, 0, 1)
-    dome_ = ndi.gaussian_filter(np.sqrt(np.clip(ndi.distance_transform_edt(leaf > 0.5) / (S * 3), 0, 1)), S * 0.4)
-    base = ndi.maximum_filter(P.H, size=int(s(5))) + s(0.8)
-    H_leaf = base + dome_ * s(1.3) - vein * s(0.25)
-    H_stem = base + s(0.5)
+    dome_ = ndi.gaussian_filter(np.sqrt(np.clip(ndi.distance_transform_edt(leaf > 0.5) / (size * 3), 0, 1)), size * 0.4)
+    base = ndi.maximum_filter(P.H, size=int(size * 5)) + size * 0.8
+    H_leaf = base + dome_ * size * 1.3 - vein * size * 0.25
+    H_stem = base + size * 0.5
     st = np.clip(stem * 1.4, 0, 1) * (1 - body)
     P.H = P.H * (1 - body) + H_leaf * body
     P.H = P.H * (1 - st) + H_stem * st
     dark, light = np.array([0.08, 0.17, 0.05], F32), np.array([0.22, 0.35, 0.10], F32)
     lcol = dark + (light - dark) * tone[..., None]
-    autumn = (tone > 0.93)[..., None] * np.array([0.30, 0.22, 0.06], F32)
-    lcol = np.where(tone[..., None] > 0.93, autumn, lcol) + vein[..., None] * np.array([0.08, 0.08, 0.03], F32)
+    if shade != 1.0:                             # dimmer, and partway to grey
+        g = lcol.mean(-1, keepdims=True)
+        lcol = (g + (lcol - g) * shade) * shade
+    autumn_col = (tone > 0.93)[..., None] * np.array([0.30, 0.22, 0.06], F32)
+    lcol = np.where(tone[..., None] > (0.93 if autumn else 9), autumn_col, lcol) + vein[..., None] * np.array([0.08, 0.08, 0.03], F32)
     scol = np.array([0.16, 0.12, 0.07], F32)
     for m, c in ((body, lcol), (st, scol)):
         P.A = P.A * (1 - m[..., None]) + c * m[..., None]
@@ -225,10 +236,13 @@ def vegetation(P, keep_clear):
         P.gloss = P.gloss * (1 - m) + 28 * m
         P.spec = P.spec * (1 - m) + 0.22 * m
         P.alpha = np.maximum(P.alpha, m)
+    return body, st
 
 
 # ------------------------------------------------------------------ the panel
-def panel():
+def panel(shelter=None, out='panel.png'):
+    """The panel. shelter: the state of each shelter icon, 'lit', 'dim' (the default, baked into the panel) or
+    'worn'; shelter_icons() crops the other states out as sprites."""
     h, w = s(H_), s(W)
     P = Plate(h, w)
     x, y = P.x, P.y
@@ -342,6 +356,15 @@ def panel():
         m = text_mask(h, w, word, LABEL_FONT, s(9.0 if small else 10.0), s(lx_), s(ly_), tracking=s(0.6 if small else 1.1), align=al)
         engrave(P, m, s(0.3), 280 + i * 3, infill=LEAF, wear=0.22, grime=0.0, edge=0.9, level=0.85, glow=0.8, base=WORN_GOLD)
         lettering = np.maximum(lettering, m)
+    # the shelter icons, cut and gilded like the labels: lit (the chosen side), dim (the other), worn (can't be chosen)
+    for j, (name, cx, cy) in enumerate(L['shelter']):
+        m = shelter_mask(name)
+        state = (shelter or {}).get(name, 'dim')
+        look = {'lit': dict(infill=LEAF, wear=0.22, glow=0.8, base=WORN_GOLD),
+                'dim': dict(infill=WORN_GOLD, wear=0.12, glow=0.3, base=DARK_BRONZE),
+                'worn': dict(infill=WORN_GOLD, wear=0.8, glow=0.2, base=DARK_BRONZE)}[state]
+        engrave(P, m, s(0.4), 330 + j * 3, grime=0.0, edge=0.9, level=0.85, **look)
+        lettering = np.maximum(lettering, m)
     keep_clear = np.clip(ndi.gaussian_filter(lettering, S * 1.2) * 4, 0, 1)
 
     # weathering: grime runs down from every metal fitting; scratches on the metal; verdigris in its crevices
@@ -361,7 +384,36 @@ def panel():
 
     col, a = P.render(blur=0.6, shadow_len=s(8), shadow_soft=s(1), ao_radius=s(2.2), ao_strength=0.07, exposure=1.12,
                       falloff=0.5)
-    save(os.path.join(OUT, 'panel.png'), col, a)
+    if out:
+        save(os.path.join(OUT, out), col, a)
+    return col, a
+
+
+def shelter_mask(name):
+    """The icon's mask over the whole panel."""
+    cx, cy = next((x_, y_) for n_, x_, y_ in L['shelter'] if n_ == name)
+    n = s(SOCK)
+    m = np.zeros((s(H_), s(W)), F32)
+    x0, y0 = s(cx) - n // 2, s(cy) - n // 2
+    m[y0:y0 + n, x0:x0 + n] = rough_cut(glyph(n, draw_shelter(name)), 1700 if name == 'outdoors' else 1710)
+    return m
+
+
+def shelter_box(name):
+    """The CSS box around a shelter icon, with a little stone around it (it stops short of the bolt)."""
+    cx, cy = next((x_, y_) for n_, x_, y_ in L['shelter'] if n_ == name)
+    return (cx - 12, cy - 12, cx + 12, cy + 12)
+
+
+def shelter_icons():
+    """The shelter icons lit and worn, shown over the panel (which has them dim). Each state is cut from its own
+    render of the whole panel, so the stone around the icons matches to the pixel."""
+    for state in ('lit', 'worn'):
+        col, a = panel(shelter={'outdoors': state, 'indoors': state}, out=None)
+        for name, _, _ in L['shelter']:
+            x0, y0, x1, y1 = shelter_box(name)
+            sl = (slice(s(y0), s(y1)), slice(s(x0), s(x1)))
+            save(os.path.join(OUT, f'shelter-{name}-{state}.png'), col[sl], a[sl])
 
 
 # ------------------------------------------------------------------ location keys (one sprite per state)
@@ -413,6 +465,89 @@ def keys():
         col = np.concatenate([t[0] for t in tiles], 0)
         a = np.concatenate([t[1] for t in tiles], 0)
         save(os.path.join(OUT, f'keys-{st}.png'), col, a)
+
+
+def draw_shelter(name):
+    """The shelter icons, cut like small woodcuts rather than drawn like UI symbols: irregular, with the inner lines cut
+    out of the shape. Same canvas as draw_icon (one socket's size); one unit v is about a CSS px."""
+    def fn(d, k):
+        n = SOCK * S * k
+        c = n / 2
+        v = S * k
+        rng = np.random.default_rng(1500 if name == 'outdoors' else 1600)
+        P_ = lambda x_, y_: (c + x_ * v, c + y_ * v)
+        def disc(x_, y_, r): d.ellipse([c + (x_ - r) * v, c + (y_ - r) * v, c + (x_ + r) * v, c + (y_ + r) * v], fill=255)
+        def cut(pts, wd): d.line([P_(*p) for p in pts], fill=0, width=max(1, int(wd * v)), joint='curve')
+        def limb(pts, w0, w1):                       # a tapering branch, as a chain of overlapping discs
+            pts = np.array(pts, F32)
+            t = np.linspace(0, 1, len(pts)); tt = np.linspace(0, 1, 40)
+            xs, ys = np.interp(tt, t, pts[:, 0]), np.interp(tt, t, pts[:, 1])
+            for x_, y_, f in zip(xs, ys, tt):
+                disc(x_, y_, (w0 + (w1 - w0) * f) / 2)
+        if name == 'outdoors':
+            # a wind-bent oak: a broad, lumpy crown of separate clumps, limbs showing below it, a flared trunk
+            clumps = [(-6.6, -2.2, 2.7), (-4.2, -5.6, 3.0), (-0.6, -7.4, 3.1), (3.4, -6.4, 3.0), (6.4, -3.4, 2.6),
+                      (-2.6, -2.4, 2.6), (1.6, -3.0, 2.8), (4.6, -0.8, 2.0), (-5.0, -0.2, 1.7)]
+            for (x_, y_, r) in clumps:
+                disc(x_ + rng.normal(0, 0.15), y_ + rng.normal(0, 0.15), r)
+            # the scalloped undersides of the clumps, cut in like woodcut foliage
+            for (x_, y_, r) in clumps[:7]:
+                a0 = rng.uniform(20, 40)
+                d.arc([c + (x_ - r * 0.8) * v, c + (y_ - r * 0.55) * v, c + (x_ + r * 0.8) * v, c + (y_ + r * 0.75) * v],
+                      a0, 180 - a0 + rng.uniform(-10, 10), fill=0, width=max(1, int(0.55 * v)))
+            # the gaps in the crown where the limbs show
+            d.polygon([P_(-3.6, 0.2), P_(-1.2, -1.6), P_(0.6, 0.4)], fill=0)
+            d.polygon([P_(1.8, 0.0), P_(3.6, -1.4), P_(4.8, 0.8)], fill=0)
+            limb([(0.2, 3.6), (-1.4, 0.8), (-3.6, -1.2)], 1.5, 0.7)
+            limb([(0.4, 3.4), (1.8, 0.6), (3.8, -0.4)], 1.4, 0.6)
+            limb([(0.0, 5.0), (-0.3, 2.0), (0.3, -1.0)], 1.7, 0.8)
+            # the trunk, flaring into roots, leaning a little with the wind
+            d.polygon([P_(-0.9, 1.6), P_(1.0, 1.4), P_(1.3, 5.6), P_(2.6, 7.4), P_(3.8, 8.0), P_(0.8, 7.8), P_(0.0, 8.2),
+                       P_(-1.0, 7.7), P_(-3.4, 8.1), P_(-2.0, 7.2), P_(-1.3, 5.6)], fill=255)
+            cut([(0.1, 2.6), (0.3, 4.6), (0.0, 6.4)], 0.45)                 # a crack in the bark
+            # the ground: a low mound with tufts of grass
+            d.polygon([P_(-9.0, 9.2), P_(-6.0, 8.0), P_(-2.0, 7.6), P_(2.0, 7.6), P_(6.0, 8.1), P_(9.0, 9.2)], fill=255)
+            for gx in (-7.2, -5.8, 5.6, 7.0):
+                for dx in (-0.6, 0, 0.6):
+                    d.line([P_(gx + dx * 0.4, 8.4), P_(gx + dx * 1.4, 6.8 + abs(dx) * 0.8)], fill=255, width=max(1, int(0.45 * v)))
+        elif name == 'indoors':
+            # a round-arched stone doorway: wedge-shaped arch stones with a keystone, coursed jambs, a plank door
+            cy0, ro, ri = -0.8, 8.6, 5.6                  # the arch's centre and its outer and inner radius
+            d.pieslice([c - ro * v, c + (cy0 - ro) * v, c + ro * v, c + (cy0 + ro) * v], 180, 360, fill=255)
+            d.rectangle([c - ro * v, c + cy0 * v, c + ro * v, c + 9.2 * v], fill=255)
+            # the opening, then the door inside it, a hair smaller, so a dark gap rings it
+            d.pieslice([c - ri * v, c + (cy0 - ri) * v, c + ri * v, c + (cy0 + ri) * v], 180, 360, fill=0)
+            d.rectangle([c - ri * v, c + cy0 * v, c + ri * v, c + 9.2 * v], fill=0)
+            rd = ri - 1.2                                 # a clear dark ring between the arch and the door
+            d.pieslice([c - rd * v, c + (cy0 - rd) * v, c + rd * v, c + (cy0 + rd) * v], 180, 360, fill=255)
+            d.rectangle([c - rd * v, c + cy0 * v, c + rd * v, c + 9.2 * v], fill=255)
+            # the joints between the arch stones, cut wide enough to survive the gilding; the keystone stands proud
+            for ang in (205, 240, 300, 335):
+                a = np.radians(ang + rng.normal(0, 2))
+                cut([(np.cos(a) * (ri - 0.2), cy0 + np.sin(a) * (ri - 0.2)), (np.cos(a) * (ro + 0.5), cy0 + np.sin(a) * (ro + 0.5))], 1.0)
+            d.polygon([P_(-1.7, cy0 - ro - 1.0), P_(1.7, cy0 - ro - 1.0), P_(1.15, cy0 - ri - 0.1), P_(-1.15, cy0 - ri - 0.1)], fill=255)
+            cut([(-1.7, cy0 - ro - 1.0), (-1.15, cy0 - ri - 0.1)], 0.9)
+            cut([(1.7, cy0 - ro - 1.0), (1.15, cy0 - ri - 0.1)], 0.9)
+            # the jambs, in two courses
+            for jy in (2.4, 6.0):
+                cut([(-ro - 0.3, jy), (-ri + 0.2, jy + 0.15)], 0.9)
+                cut([(ri - 0.2, jy + 0.1), (ro + 0.3, jy - 0.05)], 0.9)
+            # the door: two planks and an iron ring
+            cut([(0.1, cy0 - rd + 0.6), (-0.1, 9.2)], 0.8)
+            d.ellipse([c + 1.5 * v, c + 3.8 * v, c + 3.5 * v, c + 5.8 * v], outline=0, width=max(1, int(0.75 * v)))
+            # the threshold step
+            d.rectangle([c - (ro + 0.8) * v, c + 9.2 * v, c + (ro + 0.8) * v, c + 10.2 * v], fill=255)
+    return fn
+
+
+def rough_cut(m, seed):
+    """Hand-cut edges: warp a glyph mask a little and let the edges wander, so no line is ruler-straight."""
+    h, w = m.shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(F32)
+    dx, dy = noise(h, w, S * 1.2, seed) * S * 0.22, noise(h, w, S * 1.2, seed + 1) * S * 0.22
+    m = ndi.map_coordinates(m, [yy + dy, xx + dx], order=1, mode='constant')
+    edge = np.clip(4 * m * (1 - m) * 2, 0, 1)                # only the edges wander; no specks on the bare stone
+    return np.clip((m - 0.5 + 0.12 * noise(h, w, S * 0.5, seed + 2) * edge) / 0.3 + 0.5, 0, 1) * (m > 0.02)
 
 
 # ------------------------------------------------------------------ icon sockets
@@ -691,7 +826,14 @@ def goldleaf():
 
 
 WALL = (1600, 1000)                     # w, h in texels; shown blurred and darkened, so it needn't be bigger
-WALL_HMAX = 24.0                        # texels of height that 1.0 in the height channel stands for
+WALL_HMAX = 30.0                        # texels of height that 1.0 in the height channel stands for
+WALL_IVY = [   # stems in wall texels, kept to the edges and out of the panel's way (it covers about x 475-1105, y 280-730)
+    [(150, -20), (160, 60), (140, 140), (170, 230), (150, 320), (175, 400), (160, 470)],     # hanging, left of the panel
+    [(160, 60), (220, 90), (280, 80), (330, 110)],                                           # a branch along a joint
+    [(-10, 1000), (40, 940), (30, 870), (70, 800), (60, 740)],                               # creeping up from the foot
+    [(1620, 30), (1560, 50), (1500, 40), (1450, 70), (1420, 140), (1430, 220)],              # top right, in the dark
+    [(1300, 1010), (1330, 950), (1310, 880), (1350, 820)],                                   # bottom right
+]
 
 
 def wall():
@@ -713,6 +855,16 @@ def wall():
     P.H = mortar * (14 + fbm(h, w, [2, 7, 25, 60], [0.5, 1.0, 1.6, 2.2], 982) * 1.4)
     P.A = np.array([0.27, 0.26, 0.25], F32) * (0.75 + 0.06 * fbm(h, w, [40], [1], 983)[..., None]) * (0.5 + 0.5 * mortar)[..., None]
     P.alpha[:] = 1
+
+    # a little moss in the joints, more of it low down, and a few stems of ivy (they don't change with the scene)
+    joint = 1 - mortar
+    patch = np.clip(0.5 + 0.5 * fbm(h, w, [20, 60, 150], [0.5, 0.8, 1], 985), 0, 1)
+    moss = smooth(((1.1 * joint + 0.25) * patch * (0.3 + 0.9 * y / h) - 0.55) / 0.2)
+    fuzz = fbm(h, w, [1.5, 4], [0.6, 0.6], 986)
+    mcol = np.array([0.09, 0.115, 0.05], F32) * (0.8 + 0.3 * np.clip(fuzz, -1, 1))[..., None]
+    P.A = P.A * (1 - moss[..., None] * 0.6) + mcol * (moss[..., None] * 0.6)
+    P.H += moss * (0.8 + fuzz * 0.4)
+    leaves, stems = ivy(P, WALL_IVY, 1, 4.6, 987, shade=0.85, autumn=False)
     H = P.H
 
     # maps, made the way Plate.render() sees the wall (no blur, ao_radius 6, ao_strength 0.04)
@@ -724,7 +876,7 @@ def wall():
     sgy = np.gradient(ndi.gaussian_filter(H, 2.0), axis=0)
     snow = np.clip(smooth(sgy / 0.6) * 1.3, 0, 1) * mortar
     snow = ndi.gaussian_filter(snow * np.clip(0.6 + 0.6 * noise(h, w, 3, 984), 0, 1), 1.0)
-    rain = np.clip((1 - mortar) * 1.2, 0, 1)
+    rain = np.clip((1 - mortar) * 1.2, 0, 1) * (1 - leaves)
     u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
     keep = dict(quality=92, subsampling=0, optimize=True)          # shown blurred: JPEG doesn't show
     Image.fromarray(np.dstack([u8(n[..., 0] * 0.5 + 0.5), u8(n[..., 1] * 0.5 + 0.5), u8(H / WALL_HMAX)]), 'RGB').save(os.path.join(OUT, 'wall-normal.jpg'), **keep)
@@ -755,6 +907,8 @@ def write_layout():
     r.append(f'.sock::before {{ background-size: {len(ICONS) * (SOCK + 2 * PAD)}px {SOCK + 2 * PAD}px; }}')
     for k in ('varL', 'varField', 'varR', 'threat', 'eerie', 'volume', 'bolt'):
         box('.' + k, L[k])
+    for name, _, _ in L['shelter']:
+        box(f'.shelter-{name}', shelter_box(name))
     cx, cy, rr = L['seal']
     box('.seal', (cx - rr, cy - rr, cx + rr, cy + rr))
     r.append(f'.arrow::before {{ background-size: {6 * (ARROW + 2 * PAD)}px {ARROW + 2 * PAD}px; }}')
@@ -770,7 +924,7 @@ def gauges():
 
 PIECES = {'panel': panel, 'keys': keys, 'sockets': sockets, 'seal': lambda: (seal('play'), seal('pause')),
           'arrows': arrows, 'bolt': lambda: (bolt_plate(), bolt_knob()), 'knob': knob, 'gauges': gauges,
-          'goldleaf': goldleaf, 'wall': wall, 'layout': write_layout}
+          'goldleaf': goldleaf, 'shelter': shelter_icons, 'wall': wall, 'layout': write_layout}
 if __name__ == '__main__':
     for name in sys.argv[1:] or PIECES:
         PIECES[name]()

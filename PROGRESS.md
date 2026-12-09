@@ -62,6 +62,10 @@ Last updated 2026-12-07.
      and faint running water in rain, a short soft glint of lightning in storms (thunder now sounds after the flash),
      a little frost and a few flakes in snow, a thin haze in fog, a faint red glow for threat and a little drained
      colour for eeriness. A first, stronger version with a new wall was replaced the same day.
+   - **Details:** a little moss and a few stems of ivy on the wall.
+   - **Shelter:** the words either side of the bolt became engraved icons, cut like small woodcuts: a wind-bent oak
+     and a stone doorway. The chosen side is lit, the other dim, and the oak wears dark when the location is indoors
+     (tavern, underground). The bolt switches only by sliding it (or with the keyboard).
    - **Rules:** a Background section in `STYLE.md`. Lab page: `lab/backdrop/`.
 
 ## Current state

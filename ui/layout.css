@@ -47,6 +47,8 @@
 .eerie { left: 276px; top: 216px; width: 218px; height: 10px; }
 .volume { left: 28px; top: 290px; width: 186px; height: 8px; }
 .bolt { left: 368px; top: 283px; width: 64px; height: 22px; }
+.shelter-outdoors { left: 338px; top: 282px; width: 24px; height: 24px; }
+.shelter-indoors { left: 438px; top: 282px; width: 24px; height: 24px; }
 .seal { left: 227px; top: 269px; width: 66px; height: 66px; }
 .arrow::before { background-size: 168px 28px; }
 .knob { width: 12px; height: 20px; }

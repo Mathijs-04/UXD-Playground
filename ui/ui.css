@@ -75,6 +75,17 @@ button:focus-visible { outline: 1px dotted rgba(255, 214, 140, .7); outline-offs
 .bolt .slide.dragging { transition: none; }
 .bolt .slide::before { content: ''; position: absolute; inset: -4px; background: url(img/bolt-knob.png) 0 0 / 100% 100% no-repeat; }
 .bolt[aria-disabled="true"] { cursor: default; filter: brightness(.7); }
+/* the icons either side of the bolt. The panel has them dim; these layers (cut from other renders of the panel, so
+   the stone matches) light the chosen side, or wear a side that can't be chosen dark */
+.shelter { position: absolute; pointer-events: none; }
+.shelter i { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .5s ease-out;
+             background: 0 0 / 100% 100% no-repeat; }
+.shelter-outdoors .lit { background-image: url(img/shelter-outdoors-lit.png); }
+.shelter-outdoors .worn { background-image: url(img/shelter-outdoors-worn.png); }
+.shelter-indoors .lit { background-image: url(img/shelter-indoors-lit.png); }
+.shelter-indoors .worn { background-image: url(img/shelter-indoors-worn.png); }
+.out-lit .shelter-outdoors .lit, .in-lit .shelter-indoors .lit, .out-worn .shelter-outdoors .worn { opacity: 1; }
+.out-worn .shelter-outdoors .lit { opacity: 0; }   /* locked: worn, never lit */
 
 /* the seal */
 .seal { border-radius: 50%; }

@@ -10,6 +10,9 @@ What turned out different from the plan:
   at most about 20 %, wet stone is up to 10 % darker, frost is a faint lightening of the stones' top edges, fog is a thin
   warm haze, threat a faint red from below, eeriness drains a little colour, lightning is a short soft glint. The
   window patch indoors stands nearly straight (a lean of 0.1) and is faint.
+- A little moss in the lower joints and a few stems of ivy at the edges (`WALL_IVY`, drawn by the same `ivy()` as the
+  panel's, dimmer and without autumn leaves). They are baked into the maps, so they're lit like the stone but don't
+  react to the settings.
 - The torch glow from the upper left and the vignette are the static wall's own, in the shader: the light pools on the
   left and falls off toward the edges, as it always did.
 - The lab page shows a still copy of the panel, not the real controls. The real page is checked with

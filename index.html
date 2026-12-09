@@ -36,10 +36,18 @@
     <div class="volume"><span class="knob" id="knob"></span>
       <input type="range" id="volume" min="0" max="100" aria-label="Volume"></div>
 
+    <span class="shelter shelter-outdoors" id="outdoors" aria-hidden="true"><i class="lit"></i><i class="worn"></i></span>
+    <span class="shelter shelter-indoors" id="indoors" aria-hidden="true"><i class="lit"></i><i class="worn"></i></span>
     <div class="bolt" id="bolt" role="switch" tabindex="0" aria-checked="false" aria-label="Indoors"><span class="slide" id="slide"></span></div>
     <button class="seal" id="seal" aria-pressed="false" aria-label="Play"></button>
   </div>
 </main>
+<script>
+// The panel's size, set before the first paint so it never jumps: 1.5x the design size (the images are rendered at 3x,
+// so this stays sharp), smaller only if the window is.
+function fit() { document.getElementById('panel').style.setProperty('--k', Math.min(1.5, (innerWidth - 24) / 520, (innerHeight - 24) / 366)); }
+addEventListener('resize', fit); fit();
+</script>
 
 <script type="module">
 import { LOCATIONS } from './app/js/catalog.js';
@@ -94,7 +102,8 @@ $('next').onclick = () => step(1);
 $('threat').oninput = e => { engine.set({ threat: e.target.value / 100 }); paintGauges(); };
 $('eerie').oninput = e => { engine.set({ eerie: e.target.value / 100 }); paintGauges(); };
 $('volume').oninput = e => { engine.setVolume(e.target.value / 100); render(); };
-// Shelter: a door bolt. Drag the knob along its slot (or click, or use the keyboard); it snaps to either end.
+// Shelter: a door bolt. Drag the knob along its slot (or use the keyboard); it snaps to whichever end is nearer.
+// A click alone doesn't move it: like a real bolt, it has to be slid.
 const bolt = $('bolt'), slide = $('slide');
 const boltLocked = () => !!LOCATIONS[engine.state().settings.loc].indoor;
 const setInside = v => { if (!boltLocked()) engine.set({ inside: v }); render(); };
@@ -114,8 +123,9 @@ bolt.addEventListener('pointermove', e => {
 bolt.addEventListener('pointerup', () => {
   if (!drag) return;
   const { from, to, moved } = drag; drag = null; slide.classList.remove('dragging');
-  const inside = moved ? slide.offsetLeft > (from + to) / 2 : bolt.getAttribute('aria-checked') !== 'true';
-  slide.style.left = ''; setInside(inside);
+  const inside = slide.offsetLeft > (from + to) / 2;          // read before the inline position is cleared
+  slide.style.left = '';
+  if (moved) setInside(inside); else render();
 });
 bolt.addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setInside(bolt.getAttribute('aria-checked') !== 'true'); }
@@ -153,16 +163,15 @@ function render() {
   $('knob').style.left = `calc(${st.volume} * (100% - 16px) + 2px)`;
   const inside = !!(L.indoor || s.inside);
   $('bolt').setAttribute('aria-checked', inside); $('bolt').setAttribute('aria-disabled', !!L.indoor);
+  // the icons by the bolt: the chosen side lit, the other dim, and outdoors worn dark when the bolt is locked
+  $('panel').classList.toggle('out-lit', !inside); $('panel').classList.toggle('in-lit', inside);
+  $('panel').classList.toggle('out-worn', !!L.indoor);
   backdrop?.setScene(sceneFor(s, L), st.playing);
   $('seal').setAttribute('aria-pressed', st.playing); $('seal').setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
 }
 engine.onChange = render;
 setInterval(() => { if (engine.playing) render(); }, 1000);
 render();
-
-// 1.5x the design size (the images are rendered at 3x, so this stays sharp); smaller only if the window is
-function fit() { $('panel').style.setProperty('--k', Math.min(1.5, (innerWidth - 24) / 520, (innerHeight - 24) / 366)); }
-addEventListener('resize', fit); fit();
 </script>
 </body>
 </html>
