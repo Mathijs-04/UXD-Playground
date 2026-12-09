@@ -87,6 +87,11 @@ Last updated 2026-12-09.
    ending as light, pitchless clicks like a clicky button, a little quieter than the sockets. While the soundscape plays they're silent, Pause included;
    only Play clicks.
 
+14. On 2026-12-09, fixed sounds going missing when a scene starts. The engine asked for every one-shot of the location
+   (and every music phrase) at once, and the dev server, which queued only 5 waiting connections, refused the rest.
+   `tools/serve.py` now queues 128, and `app/js/buffers.js` loads in the background six at a time, retries dropped
+   connections, and skips files a location change made unwanted (`tests/buffers.test.js`).
+
 ## Current state
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.

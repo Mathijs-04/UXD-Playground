@@ -27,6 +27,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
+    # Connections waiting to be accepted. Python's default is 5, and the browser opens many at once when a scene
+    # starts: past 5 they were refused (ERR_CONNECTION_REFUSED) and those sounds were missing.
+    request_queue_size = 128
     # On Windows this flag lets a second server share the port with one that's still running, and the old one keeps
     # answering. Off there, so a second start fails with 'address in use' instead.
     allow_reuse_address = os.name != 'nt'
