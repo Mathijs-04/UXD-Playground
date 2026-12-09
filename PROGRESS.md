@@ -92,6 +92,13 @@ Last updated 2026-12-09.
    `tools/serve.py` now queues 128, and `app/js/buffers.js` loads in the background six at a time, retries dropped
    connections, and skips files a location change made unwanted (`tests/buffers.test.js`).
 
+15. On 2026-12-09, a stronger grain: Mathijs tuned it with a temporary slider (since removed), first to strength
+   1.40, then 1.00, and finally (once it flickered in place, see below) to strength 0.70, contrast 3.5, size
+   1.10, overlay. Screenshot (first values):
+   `screenshots/2026-12-09-stronger-grain.png`. The grain also seemed to move about: its `steps(48)` timing applied
+   between every pair of keyframes, so it glided from each random position to the next. Now each frame is held, and
+   every jump is exactly half a tile (no direction), written by `tools/grain/frames.py`.
+
 ## Current state
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.

@@ -29,7 +29,10 @@ A new part is either drawn in that renderer, so it gets the same light, material
   and intricate: a big panel looks empty and cheap.
 - **One light.** Light comes from the top left for every piece, with cast shadows, ambient occlusion, and specular on
   metal. A new piece rendered any other way will look pasted on.
-- **Grain on top.** `ui/grain.css` lays animated SVG noise over the whole page. Keep it on every page.
+- **Grain on top.** `ui/grain.css` lays animated SVG noise over the whole page. Keep it on every page. Its values
+  (strength 0.70, contrast 3.5, size 1.10, overlay) were chosen by eye on 2026-12-09. It flickers in place: each
+  frame jumps exactly half a tile, which has no direction (`tools/grain/frames.py` writes the frames); it must never
+  glide or drift. Hard-light was tried and is far too harsh (the grain overrides the panel instead of shading it).
 
 ## Materials and colours
 | Material | Used for | Notes |

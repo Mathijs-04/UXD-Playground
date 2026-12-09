@@ -1,14 +1,33 @@
-/* Film grain: option 2 ("SVG noise layer") from the Grain-Test project, turned up a little for these dark menus
-   (contrast slope 5 instead of 3.4, full opacity instead of .85). The noise tile is drawn once by the browser;
-   the animation only moves the layer, so it costs almost nothing to render. */
+/* Film grain: option 2 ("SVG noise layer") from the Grain-Test project, turned up for these dark menus. The noise
+   tile is drawn once by the browser; the animation only moves the layer, so it costs little to render.
+   - Values chosen by Mathijs with a temporary tuner on 2026-12-09: strength 0.70, contrast 3.5, size 1.10, softness 0,
+     overlay. (Earlier picks were stronger, but tuned while the grain still glided and so was softened.)
+   - How it moves: 12 times a second the layer jumps exactly half a tile, across, down or both. Half a tile looks the
+     same either way, so the grain flickers in place with no direction. (Random jumps were seen as the grain sliding
+     about; before that, a 6-step half-second loop showed as a pulse.) The frames are written by tools/grain/frames.py.
+   - The tile is 240 px (220 x 1.10, rounded to a multiple of 8 so half a tile is whole pixels at common zooms). The
+     layer overhangs the screen by just over half a tile, all a jump needs. */
 body::after {
-  content: ""; position: fixed; inset: -50%; pointer-events: none; z-index: 10;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='5' intercept='-2'/%3E%3CfeFuncG type='linear' slope='5' intercept='-2'/%3E%3CfeFuncB type='linear' slope='5' intercept='-2'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: 1; mix-blend-mode: overlay;
-  animation: grain-jitter .5s steps(6) infinite;
+  content: ""; position: fixed; inset: -128px; pointer-events: none; z-index: 10;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='3.5' intercept='-1.25'/%3E%3CfeFuncG type='linear' slope='3.5' intercept='-1.25'/%3E%3CfeFuncB type='linear' slope='3.5' intercept='-1.25'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px;
+  opacity: .7; mix-blend-mode: overlay;
+  animation: grain-jitter 4s steps(1, end) infinite;   /* 48 frames over 4 s: 12 a second */
 }
+/* BEGIN frames (tools/grain/frames.py) */
 @keyframes grain-jitter {
-  0% { transform: translate(0, 0) } 17% { transform: translate(-7%, 4%) } 33% { transform: translate(5%, -9%) }
-  50% { transform: translate(-3%, 8%) } 67% { transform: translate(9%, 2%) } 83% { transform: translate(-6%, -5%) } 100% { transform: translate(0, 0) }
+  0% { transform: translate(0px, 0px) } 2.083% { transform: translate(0px, -120px) } 4.167% { transform: translate(0px, 0px) } 6.25% { transform: translate(0px, -120px) }
+  8.333% { transform: translate(-120px, -120px) } 10.42% { transform: translate(0px, 0px) } 12.5% { transform: translate(-120px, 0px) } 14.58% { transform: translate(-120px, -120px) }
+  16.67% { transform: translate(0px, 0px) } 18.75% { transform: translate(0px, -120px) } 20.83% { transform: translate(-120px, -120px) } 22.92% { transform: translate(0px, 0px) }
+  25% { transform: translate(-120px, -120px) } 27.08% { transform: translate(0px, 0px) } 29.17% { transform: translate(-120px, 0px) } 31.25% { transform: translate(0px, 0px) }
+  33.33% { transform: translate(0px, -120px) } 35.42% { transform: translate(-120px, 0px) } 37.5% { transform: translate(0px, 0px) } 39.58% { transform: translate(-120px, 0px) }
+  41.67% { transform: translate(0px, 0px) } 43.75% { transform: translate(-120px, -120px) } 45.83% { transform: translate(-120px, 0px) } 47.92% { transform: translate(0px, 0px) }
+  50% { transform: translate(-120px, -120px) } 52.08% { transform: translate(0px, 0px) } 54.17% { transform: translate(-120px, 0px) } 56.25% { transform: translate(-120px, -120px) }
+  58.33% { transform: translate(0px, -120px) } 60.42% { transform: translate(-120px, -120px) } 62.5% { transform: translate(0px, 0px) } 64.58% { transform: translate(-120px, -120px) }
+  66.67% { transform: translate(0px, -120px) } 68.75% { transform: translate(-120px, 0px) } 70.83% { transform: translate(0px, 0px) } 72.92% { transform: translate(-120px, 0px) }
+  75% { transform: translate(0px, 0px) } 77.08% { transform: translate(-120px, -120px) } 79.17% { transform: translate(0px, 0px) } 81.25% { transform: translate(0px, -120px) }
+  83.33% { transform: translate(-120px, 0px) } 85.42% { transform: translate(0px, 0px) } 87.5% { transform: translate(-120px, -120px) } 89.58% { transform: translate(0px, 0px) }
+  91.67% { transform: translate(-120px, -120px) } 93.75% { transform: translate(-120px, 0px) } 95.83% { transform: translate(-120px, -120px) } 97.92% { transform: translate(0px, -120px) }
 }
+/* END frames */
 @media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
