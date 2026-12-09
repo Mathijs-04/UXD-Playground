@@ -15,10 +15,10 @@ M = {  # old -> new (folder/name)
  **{f'birds/seagull-{i}.wav': f'birds/seagull-call-{i}' for i in range(1, 8)},
  'creatures/beast-growl.mp3': 'creatures/beast-growl', 'creatures/dragon-roar.mp3': 'creatures/dragon-roar', 'creatures/giant-spider.mp3': 'creatures/giant-spider',
  'creatures/sea-dragon-roar.mp3': 'creatures/sea-dragon-roar',
- 'spooky/deep-sea-alien.mp3': 'spooky/deep-sea-alien', 
+ 'spooky/deep-sea-alien.mp3': 'spooky/deep-sea-alien',
  'spooky/floorboard-creak.mp3': 'spooky/floorboard-creak', 'spooky/ghostly-wail.mp3': 'spooky/ghost-wail',
  'water/shore-waves.mp3': 'water/shore-waves', **{f'water/wave-{i}.flac': f'water/wave-crash-{i}' for i in range(1, 5)},
- 'weather/distant-thunder.mp3': 'weather/thunder-distant', 'weather/haunting-wind.mp3': 'weather/wind-haunting', 
+ 'weather/distant-thunder.mp3': 'weather/thunder-distant', 'weather/haunting-wind.mp3': 'weather/wind-haunting',
  # added 2026-12-07, found by the user on Pixabay (sources in Audio/CREDITS.md)
  **{'added-2026-12-07/' + k: v for k, v in {
   'capaholiczsfx-creature-snarl-very-close-403154.mp3': 'creatures/snarl-close',
