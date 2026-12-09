@@ -9,7 +9,7 @@
   html, body { height: 100%; margin: 0; background: #060403; overflow: hidden; }
   #backdrop { position: fixed; inset: 0; width: 100%; height: 100%; filter: blur(1.5px); }
   #old { position: fixed; inset: -20px; display: none; filter: blur(2px);
-         background: radial-gradient(ellipse at 50% 48%, transparent 10%, rgba(0, 0, 0, .82) 70%), url(old-wall.jpg) center / cover; }
+         background: radial-gradient(ellipse at 50% 48%, transparent 10%, rgba(0, 0, 0, .82) 70%), url(../../ui/img/backdrop.jpg) center / cover; }   /* the static wall the interface shows without WebGL 2 */
   body.old #old { display: block; } body.old #backdrop { display: none; }
   .stage { position: fixed; inset: 0; display: grid; place-items: center; }
   .panel { width: 520px; height: 366px; background: url(../../ui/img/panel.png) 0 0 / 100% 100%; transform: scale(var(--k, 1.5));
@@ -31,7 +31,7 @@
   eerie <input type="range" id="eerie" min="0" max="100" value="0">
   <label><input type="checkbox" id="play" checked> playing</label>
   <button id="flash">flash</button>
-  <label><input type="checkbox" id="oldbg"> old wall</label>
+  <label><input type="checkbox" id="oldbg"> static wall</label>
 </div>
 <script type="module">
 // Debug page for the background. URL parameters set the scene, e.g. ?loc=forest&time=dusk&weather=rain&inside=1&threat=.6&eerie=0&clean=1
