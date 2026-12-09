@@ -84,7 +84,7 @@ window.engine = engine;
 let backdrop = null;
 try { backdrop = createBackdrop($('backdrop')); } catch (e) { console.warn('backdrop:', e); }
 engine.onShot = e => { if (e.flash) backdrop?.flash(e.flash); };
-engine.set({ weather: 'fog', threat: 0.45, eerie: 0.2 });   // starts at day (the engine's default) with a little mood
+engine.set({ threat: 0.25, eerie: 0.15 });   // the opening scene: a clear day in the forest (the engine's defaults) with a little mood
 
 const NAMES = {
   'forest-day': 'Daylight Wood', 'forest-clearing': 'Clearing', 'forest-pine': 'Pinewood', 'forest-autumn': 'Autumn Wood',
