@@ -68,8 +68,29 @@ window.uiImages = [];
   }
   const ready = [...urls].map(src => { const im = new Image(); im.src = src; uiImages.push(im); return im.decode().catch(() => {}); });
   const show = () => document.documentElement.classList.remove('loading');
-  Promise.all([...ready, document.fonts.ready]).then(show); setTimeout(show, 4000);
+  Promise.all([...ready, document.fonts.ready, shadePanel()]).then(show); setTimeout(show, 4000);
 })();
+
+// The panel's shadow, drawn once. As a CSS filter on the panel (ui.css, .panel) the browser redid it on every frame
+// anything in the panel moved, which a laptop's built-in graphics couldn't keep up with. So the same two drop-shadows
+// are drawn here into one picture of the panel with its shadow, at the images' 3x, and that is the panel's background
+// (.panel.shaded). Without canvas filters the CSS filter stays.
+async function shadePanel() {
+  try {
+    const S = 3, M = 64, W = 520, H = 366;                     // scale, room for the shadow (CSS px), the panel's size
+    const c = document.createElement('canvas'); c.width = (W + 2 * M) * S; c.height = (H + 2 * M) * S;
+    const g = c.getContext('2d');
+    if (!('filter' in g)) return;
+    const im = new Image(); im.src = new URL('ui/img/panel.png', location.href).href; await im.decode();
+    g.filter = `drop-shadow(0 ${12 * S}px ${18 * S}px rgba(0, 0, 0, .8)) drop-shadow(0 ${2 * S}px ${2 * S}px rgba(0, 0, 0, .9))`;
+    g.drawImage(im, M * S, M * S, W * S, H * S);
+    const blob = await new Promise(ok => c.toBlob(ok));
+    const url = URL.createObjectURL(blob), shaded = new Image(); shaded.src = url; await shaded.decode();
+    uiImages.push(shaded);
+    const panel = document.getElementById('panel');
+    panel.style.setProperty('--shaded', `url(${url})`); panel.classList.add('shaded');
+  } catch (e) { console.warn('panel shadow:', e); }
+}
 </script>
 
 <script type="module">

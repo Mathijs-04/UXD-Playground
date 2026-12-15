@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../../ui/grain.css">
 <style>
   html, body { height: 100%; margin: 0; background: #060403; overflow: hidden; }
-  #backdrop { position: fixed; inset: 0; width: 100%; height: 100%; filter: blur(1.5px); }
+  #backdrop { position: fixed; inset: 0; width: 100%; height: 100%; }   /* blurred in backdrop.js */
   #old { position: fixed; inset: -20px; display: none; filter: blur(2px);
          background: radial-gradient(ellipse at 50% 48%, transparent 10%, rgba(0, 0, 0, .82) 70%), url(../../ui/img/backdrop.jpg) center / cover; }   /* the static wall the interface shows without WebGL 2 */
   body.old #old { display: block; } body.old #backdrop { display: none; }

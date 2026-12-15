@@ -10,7 +10,8 @@ body::before {
   filter: blur(2px);
 }
 /* the live wall (ui/backdrop.js) fades in over the static one once its maps have loaded */
-#backdrop { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: blur(1.5px);
+/* (its 1.5 px blur is drawn in backdrop.js: as a CSS filter it was redone on every frame) */
+#backdrop { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none;
             opacity: 0; transition: opacity 1.2s ease-out; }
 #backdrop.ready { opacity: 1; }
 .stage { position: fixed; inset: 0; display: grid; place-items: center;
@@ -21,6 +22,11 @@ body::before {
   background: url(img/panel.png) 0 0 / 100% 100% no-repeat;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .8)) drop-shadow(0 2px 2px rgba(0, 0, 0, .9));
 }
+/* the same panel and shadow, drawn once (shadePanel() in index.html), so the browser needn't redo the filter on every
+   frame. The picture has 64 px of room around the panel for the shadow. */
+.panel.shaded { filter: none; background: none; }
+.panel.shaded::before { content: ''; position: absolute; inset: -64px; pointer-events: none;
+  background: var(--shaded) 0 0 / 100% 100% no-repeat; }
 .loading .panel { opacity: 0; }      /* until every image is loaded (the script after the panel in index.html) */
 .panel > *, .panel [role="radiogroup"] > * { position: absolute; }
 .panel [role="radiogroup"] { display: contents; }
