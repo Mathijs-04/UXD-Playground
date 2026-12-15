@@ -58,8 +58,11 @@ A new part is either drawn in that renderer, so it gets the same light, material
 - **Gold lettering must stay readable.** Weathering once ate whole strokes, so these rules apply:
   - the leaf fills the cut almost flush (`level` about 0.8–0.85), so the cut walls don't shade thin strokes;
   - a flat base glow (`glow`) keeps strokes that face away from the light from turning black;
-  - worn spots show dull old gold underneath (`base=WORN_GOLD`), never bare stone, so every letter keeps its shape.
-    Worn and bright gold differ only a little;
+  - worn spots show gold underneath (`base=UNDER_LEAF`), never bare stone, so every letter keeps its shape;
+  - worn and bright gold barely differ, and the tarnish mottling is light (`LETTER_TARNISH`, 0.1). In the user
+    test of 2026-12-15, letters with darker, tarnished patches were hard to read, so wear on lettering shows as a
+    little texture, never as a second colour. A label that isn't chosen follows the same rule in dull old gold
+    (`UNDER_WORN_GOLD`); only a label that can't be chosen is tarnished dark;
   - drips, scratches, rust and patina are kept off the lettering (`keep_clear` in `panel()`).
 - **Live text** (the variant name and the numbers) uses Sorts Mill Goudy from Google Fonts. It is filled with a
   gold-leaf texture (`background-clip: text`) and has a dark drop shadow, so it looks inlaid, not printed.

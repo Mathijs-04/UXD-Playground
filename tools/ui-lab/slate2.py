@@ -104,16 +104,23 @@ def cut_edge(mask, width):
     return np.clip(grown - mask, 0, 1)
 
 
-WORN_GOLD = ((0.26, 0.17, 0.06), (0.82, 0.64, 0.34))   # dull old gold under the bright leaf
+WORN_GOLD = ((0.26, 0.17, 0.06), (0.82, 0.64, 0.34))   # dull old gold: rims, and a label that isn't chosen
 DARK_BRONZE = ((0.07, 0.05, 0.03), (0.30, 0.22, 0.12))  # a label that's out of use: tarnished, the leaf nearly gone
+# Under the leaf of lettering that must read: barely duller than the gold on top, so wear shows as texture and every
+# stroke stays one colour (user test 2026-12-15: blotchy, tarnished lettering was hard to read).
+UNDER_LEAF = ((0.40, 0.28, 0.11), (0.96, 0.85, 0.57))
+UNDER_WORN_GOLD = ((0.23, 0.15, 0.05), (0.77, 0.59, 0.31))
+LETTER_TARNISH = 0.1                    # tarnish mottling on readable lettering (0.35 on other metal)
 
 
-def engrave(P, mask, depth, seed, infill=GOLD, wear=0.3, grime=0.75, edge=0.0, level=0.35, glow=0.0, base=None):
+def engrave(P, mask, depth, seed, infill=GOLD, wear=0.3, grime=0.75, edge=0.0, level=0.35, glow=0.0, base=None,
+            tarnish=0.35):
     """Cut lettering into the surface and lay gold leaf in the cut; some leaf has worn away.
     level: how far the metal fills the cut back up. Near 1 keeps the cut walls from shading thin strokes.
     glow: a flat base brightness for the metal, so strokes that face away from the light stay readable.
     base: a metal ramp under the leaf. Where the leaf has worn off it shows instead of bare stone,
-          so every letter keeps its whole shape."""
+          so every letter keeps its whole shape.
+    tarnish: how much the leaf is mottled darker; the base gets a little less."""
     if edge:
         P.A *= (1 - edge * cut_edge(mask, S * 0.45))[..., None]
     P.H -= mask * depth
@@ -124,14 +131,14 @@ def engrave(P, mask, depth, seed, infill=GOLD, wear=0.3, grime=0.75, edge=0.0, l
     if infill is None:
         return
     if base is not None:
-        P.paint_metal(np.clip(mask * 1.3, 0, 1), base, seed + 2, 0.25)
+        P.paint_metal(np.clip(mask * 1.3, 0, 1), base, seed + 2, tarnish * 0.7)
         P.H += mask * depth * level * 0.9
         if glow:
             P.emit += (ndi.gaussian_filter(mask, S * 0.15) * glow * 0.85)[..., None] * np.array(base[0], F32)
         P.H += fill * depth * level * 0.1
     else:
         P.H += fill * depth * level
-    P.paint_metal(np.clip(fill * 1.3, 0, 1), infill, seed + 1, 0.35)
+    P.paint_metal(np.clip(fill * 1.3, 0, 1), infill, seed + 1, tarnish)
     if glow:
         P.emit += (ndi.gaussian_filter(fill, S * 0.15) * glow)[..., None] * np.array(infill[0], F32)
 
@@ -390,13 +397,14 @@ def panel(shelter=None, out='panel.png'):
     for i, (word, lx_, ly_, al) in enumerate(L['labels']):
         small = word in ('OUTDOORS', 'INDOORS')
         m = text_mask(h, w, word, LABEL_FONT, s(9.0 if small else 10.0), s(lx_), s(ly_), tracking=s(0.6 if small else 1.1), align=al)
-        engrave(P, m, s(0.3), 280 + i * 3, infill=LEAF, wear=0.22, grime=0.0, edge=0.9, level=0.85, glow=0.8, base=WORN_GOLD)
+        engrave(P, m, s(0.3), 280 + i * 3, infill=LEAF, wear=0.22, grime=0.0, edge=0.9, level=0.85, glow=0.8, base=UNDER_LEAF,
+                tarnish=LETTER_TARNISH)
         lettering = np.maximum(lettering, m)
     # the shelter icons, cut and gilded like the labels: lit (the chosen side), dim (the other), worn (can't be chosen)
     for j, (name, cx, cy, cap) in enumerate(L['shelter']):
         state = (shelter or {}).get(name, 'dim')
-        look = {'lit': dict(infill=LEAF, wear=0.22, glow=0.8, base=WORN_GOLD),
-                'dim': dict(infill=WORN_GOLD, wear=0.12, glow=0.3, base=DARK_BRONZE),
+        look = {'lit': dict(infill=LEAF, wear=0.22, glow=0.8, base=UNDER_LEAF, tarnish=LETTER_TARNISH),
+                'dim': dict(infill=WORN_GOLD, wear=0.12, glow=0.3, base=UNDER_WORN_GOLD, tarnish=LETTER_TARNISH),
                 'worn': dict(infill=WORN_GOLD, wear=0.8, glow=0.2, base=DARK_BRONZE)}[state]
         m = shelter_mask(name)
         engrave(P, m, s(0.4), 330 + j * 3, grime=0.0, edge=0.9, level=0.85, **look)
@@ -593,7 +601,8 @@ def key(i, state):
         P.paint_metal(lm, GOLD, 330, 0.25)
     t = text_mask(h, w, LOCS[i].upper(), LABEL_FONT, s(9.2), w / 2, h / 2 + s(0.4 if state == 'on' else 0), tracking=s(0.8))
     if state == 'on':
-        engrave(P, t, s(0.35), 340 + i, infill=LEAF, wear=0.15, grime=0.1, edge=0.85, level=0.8, glow=0.7, base=WORN_GOLD)
+        engrave(P, t, s(0.35), 340 + i, infill=LEAF, wear=0.15, grime=0.1, edge=0.85, level=0.8, glow=0.7, base=UNDER_LEAF,
+                tarnish=LETTER_TARNISH)
         P.emit += (smooth(-d0 / s(6)) * 0.07 * m)[..., None] * np.array([1.0, 0.6, 0.25], F32)
     else:
         # cut letters filled with old limewash: pale, matte, a bit patchy
@@ -1003,7 +1012,7 @@ def goldleaf():
     P = Plate(h, w)
     P.alpha[:] = 1
     P.H = fbm(h, w, [S * 0.5, S * 1.5, S * 5], [0.25, 0.35, 0.5], 950) * S * 0.6
-    P.paint_metal(np.ones((h, w), F32), ((0.30, 0.20, 0.08), (1.0, 0.86, 0.55)), 951, 0.3)
+    P.paint_metal(np.ones((h, w), F32), ((0.30, 0.20, 0.08), (1.0, 0.86, 0.55)), 951, LETTER_TARNISH)
     col, _ = P.render(blur=0.3, shadow_len=1, ao_radius=S, ao_strength=0.02, exposure=1.15)
     save(os.path.join(OUT, 'goldleaf.png'), col)
 
