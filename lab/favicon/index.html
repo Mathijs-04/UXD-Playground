@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Soundscape</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" id="favicon" href="final-32.png">
+<style>
+  body { margin: 0; background: #0c0a08; color: #cbbd9b; font: 16px/1.5 Georgia, serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 36px 24px 60px; }
+  h1 { font-weight: normal; letter-spacing: .08em; color: #e6d6a8; margin: 0 0 6px; }
+  .intro { margin: 0 0 28px; max-width: 760px; }
+  a { color: #e6d6a8; }
+  .list { display: grid; gap: 18px; }
+  .card { display: grid; grid-template-columns: 128px 150px 1fr; gap: 24px; align-items: center; padding: 16px 18px;
+          border: 1px solid #3a3226; background: #15110d; }
+  .card.on { border-color: #b8975a; }
+  .big { width: 128px; height: 128px; display: block; }
+  h2 { font-weight: normal; font-size: 20px; color: #e6d6a8; margin: 0 0 2px; }
+  h2 small { color: #85785e; font-size: 15px; margin-right: 6px; }
+  .card p { margin: 0 0 10px; font-size: 14px; }
+  .sizes { display: flex; gap: 14px; align-items: end; font-size: 12px; color: #85785e; }
+  .sizes figure { margin: 0; display: grid; justify-items: center; gap: 4px; }
+  .sizes .px { image-rendering: auto; }
+  button { font: 14px Georgia, serif; color: #e6d6a8; background: #221b14; border: 1px solid #5a4a33; padding: 4px 12px;
+           cursor: pointer; }
+  button:hover { border-color: #b8975a; }
+  .card.on button { background: #3a2e1e; border-color: #b8975a; }
+
+  /* mock browser tab strips, drawn like a browser's chrome rather than the panel */
+  .strips { display: grid; gap: 8px; }
+  .strip { display: flex; align-items: end; gap: 2px; height: 38px; padding: 0 8px; border-radius: 8px 8px 0 0;
+           font: 12px/1 system-ui, 'Segoe UI', sans-serif; }
+  .tab { display: flex; align-items: center; gap: 8px; width: 190px; height: 30px; padding: 0 10px; border-radius: 8px 8px 0 0; }
+  .tab img { width: 16px; height: 16px; flex: none; }
+  .tab span { flex: 1; overflow: hidden; white-space: nowrap; }
+  .tab i { font-style: normal; opacity: .7; }
+  .tab .blank { width: 16px; height: 16px; border-radius: 50%; flex: none; }
+  .tab.pinned { width: auto; padding: 0 12px; }
+  .dark { background: #202124; color: #e8eaed; }
+  .dark .tab.active { background: #35363a; }
+  .dark .blank { background: #5f6368; }
+  .light { background: #dee1e6; color: #3c4043; }
+  .light .tab.active { background: #fff; }
+  .light .blank { background: #9aa0a6; }
+  footer { margin-top: 28px; font-size: 14px; color: #85785e; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Browser tab icon</h1>
+  <p class="intro">The icon in the browser tab: the garnet from the panel's corners in its gold collet. On 2026-12-15 it
+    was chosen (C) from the five drafts below and worked up into the final icon, which <code>favicon.ico</code> and the
+    home-screen icon <code>ui/img/apple-touch-icon.png</code> are made from. Everything is rendered with the panel's own
+    materials and light by <code>tools/ui-lab/favicon.py</code>. A browser shows it at 16 pixels (32 on a sharp screen),
+    so judge it in the tab strips, not by the big picture. <b>Try in this tab</b> puts one in this page's own tab.
+    <a href="../">Back to the lab</a></p>
+  <div class="list" id="list"></div>
+  <footer>Re-render: <code>python -I tools/ui-lab/favicon.py</code> (the final icon) or
+    <code>python -I tools/ui-lab/favicon.py drafts</code> (the drafts)</footer>
+</main>
+<script>
+const CANDIDATES = [
+  ['final', 'Garnet, final', 'The chosen icon: a deep garnet lit from inside, in a gold collet with a band of beads and a lip that grips the stone. Home screens get it set in slate (shown left).', 'Chosen'],
+  ['gilt-s', 'Gilt S', 'A gold-rimmed slate roundel with a gold-leaf S, like a medallion.'],
+  ['key-s', 'Key S', 'A chamfered slate tile in a gold frame, like a location key, with a gold-leaf S.'],
+  ['garnet', 'Garnet', 'The garnet from the panel’s corners in its gold collet, with a faint glow inside.'],
+  ['seal', 'Seal', 'The Play seal: a gold bezel around dark enamel with a gold triangle.'],
+  ['bell', 'Bell', 'A key tile with a gilded bell cut into the slate.'],
+];
+const icon = n => `<img src="${n}-16.png" srcset="${n}-16.png 1x, ${n}-32.png 2x" alt="">`;
+const strip = (cls, n) => `<div class="strip ${cls}">
+    <div class="tab pinned">${icon(n)}</div>
+    <div class="tab"><b class="blank"></b><span>Session notes</span><i>×</i></div>
+    <div class="tab active">${icon(n)}<span>Soundscape</span><i>×</i></div>
+    <div class="tab"><b class="blank"></b><span>New Tab</span><i>×</i></div></div>`;
+const list = document.getElementById('list');
+CANDIDATES.forEach(([n, title, text, chosen], i) => {
+  const mark = chosen || 'ABCDE'[i - 1];
+  const card = document.createElement('section');
+  card.className = 'card';
+  card.dataset.name = n;
+  card.innerHTML = `<img class="big" src="${chosen ? 'final-touch-180.png' : n + '-256.png'}" alt="">
+    <div><h2><small>${mark}</small>${title}</h2><p>${text}</p>
+      <div class="sizes">
+        <figure><img class="px" src="${n}-16.png" width="16" height="16" alt="">16</figure>
+        <figure><img class="px" src="${n}-32.png" width="32" height="32" alt="">32</figure>
+        <figure><img class="px" src="${n}-64.png" width="64" height="64" alt="">64</figure>
+      </div>
+      <p style="margin-top:10px"><button type="button">Try in this tab</button></p></div>
+    <div class="strips">${strip('dark', n)}${strip('light', n)}</div>`;
+  card.querySelector('button').addEventListener('click', () => use(n));
+  list.append(card);
+});
+function use(n) {
+  document.getElementById('favicon').href = `${n}-32.png`;
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.dataset.name === n));
+}
+use('final');
+</script>
+</body>
+</html>

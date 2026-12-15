@@ -163,6 +163,19 @@ The panel is a picture that comes alive while the sound plays, and holds still w
   clicks, since it's pressed while all is still quiet.
 - **They follow the volume knob.**
 
+## Browser icon
+The icon in the browser tab is the panel's garnet in its gold collet, chosen on 2026-12-15 from five drafts (they're on
+the lab page `lab/favicon/`). `tools/ui-lab/favicon.py` renders it with the same materials and light as the panel and
+writes `favicon.ico` (16, 32 and 48 px, in the project root) and `ui/img/apple-touch-icon.png` (180 px, for phone and
+tablet home screens).
+- **Judge it at 16 px,** in a tab, on a dark and a light tab bar, not by the big render. Detail that only shows large
+  (the beads on the collet) must not muddy it small.
+- **A deep garnet, not a red button.** Bright, flat red looked like a record button; the stone stays dark at its rim
+  and glows only a little from inside.
+- **It keeps an edge on a light tab bar** through a small drop shadow, like every other separate piece.
+- **The home-screen icon is opaque:** the garnet set in a round seat in the panel's slate, because phones fill
+  transparency with black.
+
 ## Changing the look
 1. Edit `tools/ui-lab/slate2.py`. For a new control, add its rectangle to `L`, a render function and an entry in `PIECES`.
 2. Render: `python -I tools/ui-lab/slate2.py [piece ...]` writes `ui/img/` and `ui/layout.css`. The panel takes about

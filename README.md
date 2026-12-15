@@ -24,7 +24,7 @@ It needs a local server: browsers won't load JavaScript modules or audio from a 
 | `tests/` | Node tests (`npm test`) |
 | `lab/` | Style test pages, not the real interface: the live wall with a debug bar |
 | `tools/serve.py`, `tools/screenshot.mjs` | The local server, and screenshots of the page for the project's history |
-| `tools/ui-lab/` | Renders every panel and wall image from height maps and materials (`slate2.py`) |
+| `tools/ui-lab/` | Renders every panel and wall image from height maps and materials (`slate2.py`), and the browser-tab icon (`favicon.py`) |
 | `tools/ui-sounds/`, `tools/music/` | Synthesise the panel's sounds and the music test |
 | `tools/grain/` | Writes the grain's animation frames |
 | `tools/audio/`, `tools/browser/` | How the library was processed, and a local browser to listen to and review sounds |

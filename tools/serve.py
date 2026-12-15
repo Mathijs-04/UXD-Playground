@@ -9,7 +9,8 @@ import http.server, os, socketserver, sys
 ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8780
 TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-         '.json': 'application/json', '.ogg': 'audio/ogg', '.md': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml'}
+         '.json': 'application/json', '.ogg': 'audio/ogg', '.md': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml',
+         '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon'}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
