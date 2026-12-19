@@ -162,6 +162,14 @@ thing that breaks the panel's square outline.
   sways a little. They feel the scene's air (`airFor()` in `ui/scenes.js`): still indoors and underground, leaning a
   few degrees outdoors, with gusts in rain and harder gusts in storm and snow; eeriness pales them a little. Keep it
   subtle.
+- **Their light follows the time of day.** They light what's round them: the frame, its rope and gilding and the
+  stone just below near each group (`candle_light()` in `slate2.py`, lit from the panel's own height maps, so the
+  relief catches it and casts its shadows), and the wall above them (`backdrop.js`, the stone lit from below). Barely
+  by day, more at dawn and dusk, most at night, indoors and underground (`sceneFor()` in `ui/scenes.js`, `candle`);
+  at night the panel far from them falls a little darker, so they become its main light. The light is steady (only
+  the flames flicker), fades over a few seconds when the scene changes, and is shown at rest too, since the candles
+  always burn. Near a flame it rolls off softly instead of burning out: a hard pale band along the frame's top
+  beside the candles was the first try.
 - **They move in steps, like old sprite fire.** 15 poses a second, all flames on the same beat (`flame_keyframes()`
   writes them into `layout.css`). Smooth CSS animation made the browser work at every screen refresh even at rest; in
   steps it works only when a pose changes, which cut the candles' cost at rest to about a fifth.

@@ -61,6 +61,7 @@
 .candles.c1 { background-image: url(img/candles-1.png); }
 .candles.c2 { left: 386px; top: -25px; width: 38px; height: 43px; }
 .candles.c2 { background-image: url(img/candles-2.png); }
+.candlelight { left: 0px; top: 0px; width: 520px; height: 120px; }
 .flame.f0 { left: 75.51px; top: -48.16px; width: 9.1px; height: 20.8px; }
 .flame.f0 i i { animation-name: flicker0; animation-delay: -0.733s; } .flame.f0 > i { animation-delay: -2.400s; }
 .flame.f1 { left: 86.93px; top: -37.81px; width: 8.86px; height: 20.23px; }

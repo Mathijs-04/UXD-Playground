@@ -129,6 +129,15 @@ Last updated 2026-12-19.
    a storm while gusts run, and about 50 ms while playing.
    Screenshot: `screenshots/2026-12-19-candles-groups.png`.
 
+19. On 2026-12-19, candlelight: the candles light what's round them, more as it gets dark. On the panel, the frame,
+   its rope and gilding and the stone near each group catch warm light, rendered from the panel's height maps
+   (`candle_light()` in `slate2.py`: `candlelight.webp`, faded over the panel by opacity, no blend mode); at night the
+   panel far from them is a little darker (`candle-dark.png`). On the wall, a soft warm glow on the stone round each
+   group (`backdrop.js`, from where the page says the flames are). Strength by time of day, indoors and underground
+   (`sceneFor()`, `candle`). Costs nothing per frame at rest (two still pictures); while playing, the wall works it
+   out only in the strip round the candles.
+   Screenshot: `screenshots/2026-12-19-candlelight.png` (by day, left, and at night).
+
 ## Current state
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
 - **Docs:** `docs/SOUND-SHOPPING-LIST.md` lists what's done and what's open, per item and per location.

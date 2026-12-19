@@ -112,6 +112,13 @@ button:focus-visible { outline: 1px dotted rgba(255, 214, 140, .7); outline-offs
 .candle { mix-blend-mode: multiply;
   background: radial-gradient(ellipse 120% 130% at 18% 10%, rgb(255, 250, 240) 0%, rgb(255, 238, 218) 45%, rgb(232, 206, 176) 100%);
   mask: url(img/panel.png) 0 0 / 100% 100% no-repeat; }
+/* the candles' light (index.html candleLight, from the time of day): the frame and gilding near them lit warm, and at
+   night the panel far from them a little darker. Pictures faded in by opacity, no blend mode: nothing for the browser
+   to redo while the flames move. */
+.candledark, .candlelight { pointer-events: none; opacity: 0; transition: opacity 3s ease-in-out; }
+.candledark { inset: 0; background: url(img/candle-dark.png) 0 0 / 100% 100% no-repeat; opacity: var(--candle-dark, 0); }
+.candlelight { background: url(img/candlelight.webp) 0 0 / 100% 100% no-repeat; opacity: var(--candle, 0); }
+.loading .candledark, .loading .candlelight { transition: none; }   /* the first light shows at once */
 .gauge input, .volume input { position: absolute; inset: -6px 0; width: 100%; height: calc(100% + 12px); margin: 0; opacity: 0; cursor: ew-resize; }
 .gauge:has(input:focus-visible), .volume:has(input:focus-visible) { outline: 1px dotted rgba(255, 214, 140, .6); outline-offset: 3px; }
 

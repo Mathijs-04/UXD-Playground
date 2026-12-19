@@ -1090,7 +1090,7 @@ def wall():
 # sheet that sags into drips (no straight edge anywhere: on 2026-12-19 a flat underside and thin runs looked like legs).
 # Each candle, in CSS px: x of its foot, radius, height above the ledge, lean (x per y: + leans right), depth (how far
 # it stands out toward you, so the front ones shade those behind), lit, seed. The page lays the flames (flame()) on
-# the lit wicks while sound plays.
+# the lit wicks; they burn from the moment it loads.
 LEDGE = 1.2                              # the frame's top edge, where the wax sits
 # Groups along the top edge, left to right. The big cluster stands at the upper left; smaller groups and a lone
 # candle are spaced out along the edge, clear of the title plaque, the corner pieces and the ivy at the top right.
@@ -1396,6 +1396,105 @@ def flame_keyframes():
     return out
 
 
+LIGHT_TOP = 120                          # how far down the panel the candles' light reaches (CSS px)
+
+
+def candle_lights():
+    """Where the candles' light comes from (CSS px on the panel): each flame's middle, and its strength."""
+    return [(wx, wy - 5 * k, k) for wx, wy, k in candle_wicks()]
+
+
+def candle_light():
+    """The candles' light on the panel: the frame and its gilding near them as the six flames light them, on top of
+    the panel's usual light (candlelight.webp, the top LIGHT_TOP px). Lit like everything else, from the panel's own
+    height maps: each flame is a small warm point light just in front of the frame's top edge, so the upward-facing
+    bevels, the rope's ridges and the title plaque's rim catch it, with the shadows the relief casts. The picture is
+    the lit panel where the light adds something and clear elsewhere (alpha: how much it adds), so the page can fade
+    it over the panel at any strength (index.html, by the time of day) without a blend mode. The candles' own wax is
+    left out: it's already lit from inside.
+    And the dark the light leaves (candle-dark.png): far from the candles the panel falls a little darker, which the
+    page shows at night, when the candles are the panel's main light. Soft, at a third of the size."""
+    base, a = panel(out=None)
+    P = LAST['P']
+    rows = s(LIGHT_TOP)
+    H = P.H[:rows + s(4)]
+    gy, gx = np.gradient(H)
+    nx, ny = -gx, -gy
+    ln = np.sqrt(nx * nx + ny * ny + 1)
+    nx, ny, nz = nx / ln, ny / ln, 1 / ln
+    h, w = H.shape
+    yy, xx = np.mgrid[0:h, 0:w].astype(F32)
+    zl = float(H[:s(5)].max()) + s(4)                 # the flames stand just in front of the frame's top edge
+    metal, gem = P.metal[:h], P.gem[:h]
+    lite = P.ramp[:h, :, 1, :]
+    add = np.zeros((h, w, 3), F32)
+    for lx, ly, k in candle_lights():
+        vx, vy, vz = s(lx) - xx, s(ly) - yy, zl - H
+        d = np.sqrt(vx * vx + vy * vy + vz * vz) + 1e-3
+        Lx, Ly, Lz = vx / d, vy / d, vz / d
+        diff = np.clip(nx * Lx + ny * Ly + nz * Lz, 0, 1)
+        # the relief's shadows, marched toward the flame over the height field
+        lxy = np.sqrt(Lx * Lx + Ly * Ly) + 1e-6
+        dx, dy, rise = Lx / lxy, Ly / lxy, Lz / lxy
+        occ = np.zeros_like(H)
+        for j in range(1, 17):
+            st = j * S * 0.75
+            hs = ndi.map_coordinates(H, [yy + dy * st, xx + dx * st], order=1, mode='nearest')
+            occ = np.maximum(occ, hs - H - st * rise)
+        shadow = 1 - 0.8 * np.clip(occ / 3.0, 0, 1)
+        hx, hy, hz = Lx, Ly, Lz + 1
+        hn = np.sqrt(hx * hx + hy * hy + hz * hz)
+        spec = np.clip((nx * hx + ny * hy + nz * hz) / hn, 0, 1) ** P.gloss[:h] * P.spec[:h]
+        dc = d / S                                     # CSS px
+        de = np.sqrt(dc * dc + 8 ** 2)                 # never quite at the flame: no hot spot right under it
+        fall = k / (1 + (de / 30) ** 2) * np.clip(1 - dc / 120, 0, 1) ** 2
+        stone = P.A[:h] * diff[..., None]
+        gold = lite * (0.35 * diff)[..., None] + (spec * 0.8)[..., None] * (0.5 + 0.5 * lite)
+        m = metal[..., None]
+        add += (stone * (1 - m) + gold * m) * (shadow * fall)[..., None]
+    # strong enough to warm the stone a hand's width down; where it would burn out (the frame's top right beside a
+    # flame was a hard pale band) it rolls off softly instead, to at most CMAX
+    add *= 18
+    lum = add.max(-1, keepdims=True) + 1e-6
+    add = add / lum * CMAX * (1 - np.exp(-lum / CMAX))
+    add *= np.array([1.0, 0.70, 0.40], F32)              # the candles' warm light
+    add *= (1 - gem)[..., None]
+
+    # the candles' wax, already lit: left out
+    wax = np.zeros((h, w), F32)
+    for gi, g in enumerate(CANDLE_GROUPS):
+        x0, y0, x1, y1 = candle_box(g)
+        im = Image.open(os.path.join(OUT, f'candles-{gi}.png')).resize((s(x1 - x0), s(y1 - y0)), Image.LANCZOS)
+        ca = np.asarray(im, F32)[..., 3] / 255
+        r0, r1 = s(y0), s(y1)
+        top = max(0, -r0)
+        wax[max(r0, 0):r1, s(x0):s(x1)] = np.maximum(wax[max(r0, 0):r1, s(x0):s(x1)], ca[top:top + r1 - max(r0, 0)])
+    wax = ndi.grey_dilation(wax, size=(3, 3))
+
+    add, base_, a_ = add[:rows], base[:rows], a[:rows] * (1 - wax[:rows])
+    al = np.clip((add @ np.array([0.3, 0.59, 0.11], F32)) * 10, 0, 1) * a_
+    col = np.clip(base_ + add / np.maximum(al, 1e-3)[..., None] * a_[..., None], 0, 1)
+    col = np.where(al[..., None] > 1e-3, col, base_)
+    rgb = to_srgb8(col)
+    img = Image.fromarray(np.dstack([rgb, (al * 255 + 0.5).astype(np.uint8)]), 'RGBA')
+    img.save(os.path.join(OUT, 'candlelight.webp'), quality=90, method=6)
+
+    # the dark: how far each point is from the light (a soft nearest flame), as a dimming of up to DARK
+    lo = 3
+    hh, ww = H_ * lo // 3, W * lo // 3
+    yy, xx = np.mgrid[0:hh, 0:ww].astype(F32) * 3 / lo
+    e = sum(k * np.exp(-np.hypot(xx - lx, yy - ly) / 70) for lx, ly, k in candle_lights())
+    dist = -70 * np.log(e + 1e-9)
+    dark = DARK * np.clip((dist - 50) / 300, 0, 1) ** 1.3
+    pa = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((ww, hh), Image.BOX), F32) / 255
+    Image.fromarray(np.dstack([np.zeros((hh, ww, 3), np.uint8), (dark * pa * 255 + 0.5).astype(np.uint8)]),
+                    'RGBA').save(os.path.join(OUT, 'candle-dark.png'), optimize=True)
+
+
+DARK = 0.24                                # how much darker the panel's far corners fall at night
+CMAX = 0.52                                # the most the candles' light adds to any point (linear)
+
+
 def candle_pieces():
     for gi in range(len(CANDLE_GROUPS)):
         candles(gi)
@@ -1429,6 +1528,7 @@ def write_layout():
     for gi, g in enumerate(CANDLE_GROUPS):
         box(f'.candles.c{gi}', candle_box(g))
         r.append(f'.candles.c{gi} {{ background-image: url(img/candles-{gi}.png); }}')
+    box('.candlelight', (0, 0, W, LIGHT_TOP))
     wicks = candle_wicks()
     rng = np.random.default_rng(1590)
     for i, (wx, wy, k) in enumerate(wicks):
@@ -1456,7 +1556,7 @@ def gauges():
 
 PIECES = {'panel': panel, 'keys': keys, 'sockets': sockets, 'seal': lambda: (seal('play'), seal('pause')),
           'arrows': arrows, 'bolt': lambda: (bolt_plate(), bolt_knob()), 'knob': knob, 'gauges': gauges,
-          'goldleaf': goldleaf, 'shelter': shelter_icons, 'listen': listen_sprites, 'candle': candle_sprites, 'candles': candle_pieces, 'wall': wall, 'layout': write_layout}
+          'goldleaf': goldleaf, 'shelter': shelter_icons, 'listen': listen_sprites, 'candle': candle_sprites, 'candles': candle_pieces, 'candlelight': candle_light, 'wall': wall, 'layout': write_layout}
 if __name__ == '__main__':
     for name in sys.argv[1:] or PIECES:
         PIECES[name]()

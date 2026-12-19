@@ -22,6 +22,9 @@ export const WEATHER = {
   snow:  { tint: [0.96, 0.99, 1.05], win: 0.9,  frost: 1, snow: 1 },
 };
 
+const CANDLE = { dawn: 0.55, day: 0.25, dusk: 0.6, night: 1 };
+const DARK_SKY = { fog: 0.1, rain: 0.1, storm: 0.15 };
+
 /** The target for these settings. `L` is the location from catalog.js. */
 export function sceneFor(s, L) {
   const underground = !!L.timeless;
@@ -35,6 +38,14 @@ export function sceneFor(s, L) {
   if (underground) { tint = [0.80, 0.77, 0.76]; flicker = 0.05; }
   tint = mul(tint, 1 - 0.15 * threat);
 
+  // the candles on the panel's top edge: how much their light counts, on the panel and the wall. Barely by day, more
+  // at dawn and dusk, most at night, when they're the panel's main light; more indoors and underground, and a little
+  // more under a dark sky.
+  let candle = CANDLE[s.time] ?? CANDLE.day;
+  if (inside) candle = Math.max(candle, 0.6);
+  if (underground) candle = 1;
+  candle = Math.min(1, candle + (underground ? 0 : DARK_SKY[s.weather] ?? 0));
+
   return {
     keyDir: underground ? TIMES.day.keyDir : T.keyDir,
     amb: 0.18, glow, flicker, tint,
@@ -43,7 +54,7 @@ export function sceneFor(s, L) {
     wet: W.wet ?? 0, rain: underground ? 0 : W.rain ?? 0,
     fog: underground ? 0 : (W.fog ?? 0) * (inside ? 0.3 : 1),
     frost: W.frost ?? 0, snow: underground ? 0 : W.snow ?? 0,
-    threat, eerie,
+    threat, eerie, candle,
     fogCol: mul([0.055, 0.043, 0.034], tint),      // the wall's own warm grey, a little lighter
   };
 }

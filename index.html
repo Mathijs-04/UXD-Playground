@@ -43,6 +43,7 @@
     <div class="bolt" id="bolt" role="switch" tabindex="0" aria-checked="false" aria-label="Indoors"><span class="slide" id="slide"></span></div>
     <button class="seal" id="seal" aria-pressed="false" aria-label="Play"></button>
 
+    <i class="candledark" aria-hidden="true"></i><i class="candlelight" aria-hidden="true"></i>
     <i class="gemlight g0" aria-hidden="true"></i><i class="gemlight g1" aria-hidden="true"></i>
     <i class="gemlight g2" aria-hidden="true"></i><i class="gemlight g3" aria-hidden="true"></i>
     <i class="gemlight g4" aria-hidden="true"></i>
@@ -79,7 +80,7 @@ window.uiImages = [];
   const urls = new Set([...document.images].map(i => i.src));
   for (const sheet of document.styleSheets) {
     let rules; try { rules = sheet.cssRules; } catch { continue; }           // the font's stylesheet is cross-origin
-    for (const r of rules) for (const m of r.cssText.matchAll(/url\("?([^")]+?\.(?:png|jpg))"?\)/g)) urls.add(new URL(m[1], sheet.href).href);
+    for (const r of rules) for (const m of r.cssText.matchAll(/url\("?([^")]+?\.(?:png|jpg|webp))"?\)/g)) urls.add(new URL(m[1], sheet.href).href);
   }
   const ready = [...urls].map(src => { const im = new Image(); im.src = src; uiImages.push(im); return im.decode().catch(() => {}); });
   const show = () => document.documentElement.classList.remove('loading');
@@ -307,6 +308,26 @@ function awaken() {
   clearTimeout(awaken.t); awaken.t = setTimeout(() => p.classList.remove('awaken'), 2000);
 }
 
+// The candles' light (ui/scenes.js, sceneFor: candle): on the panel, the frame and its gilding near them lit warm
+// (candlelight.webp), and at night the panel far from them a little darker (candle-dark.png); both fade over a few
+// seconds (ui.css). On the wall, the stone above them (backdrop.js), which needs to know where the flames are.
+let candleShown = -1;
+function candleLight(v) {
+  if (v === candleShown) return;
+  candleShown = v;
+  const p = $('panel');
+  p.style.setProperty('--candle', v);
+  p.style.setProperty('--candle-dark', Math.max(0, (v - 0.5) / 0.5));
+}
+function placeCandles() {
+  const k = +$('panel').style.getPropertyValue('--k') || 1;
+  backdrop?.setCandles([...document.querySelectorAll('.flame')].map(f => {
+    const r = f.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height * 0.55, r: 90 * k, k: r.width / k / 7 };
+  }));
+}
+addEventListener('resize', placeCandles); placeCandles();
+
 // The candles' flames feel the air of the scene (ui/scenes.js airFor): still indoors, leaning and stirred by gusts
 // outdoors as the weather worsens, and paler as eeriness rises. Only written when it changes.
 let airShown = '';
@@ -349,8 +370,10 @@ function render() {
   // the icons by the bolt: the chosen side lit, the other dim, and outdoors worn dark when the bolt is locked
   $('panel').classList.toggle('out-lit', !inside); $('panel').classList.toggle('in-lit', inside);
   $('panel').classList.toggle('out-worn', !!L.indoor);
-  backdrop?.setScene(sceneFor(s, L), st.playing);
+  const scene = sceneFor(s, L);
+  backdrop?.setScene(scene, st.playing);
   candleAir(airFor(s, L));
+  candleLight(scene.candle);
   $('panel').classList.toggle('playing', st.playing);            // the living parts only move while sound plays
   $('seal').setAttribute('aria-pressed', st.playing); $('seal').setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
 }

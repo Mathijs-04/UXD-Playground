@@ -113,6 +113,7 @@ void main() {
 }`;
 
 const FRAME = COMMON + PLACE + `
+const float CANDLE_WALL = 1.07;        // the candles' light on the wall at full strength
 uniform sampler2D uLit, uEmber, uWinLit, uFlashLit, uNoise;
 uniform float uT;
 uniform float uGlow;                   // the torch glow's strength (flickers)
@@ -122,6 +123,10 @@ uniform vec3 uWinCol;
 uniform vec4 uWinRect;                 // the patch: centre x, y (screen, x in aspect units), half w, h
 uniform float uRain, uFog, uSnow, uThreat, uEerie, uFlash;
 uniform vec3 uFogCol;
+uniform float uCandle;                 // how much the candles on the panel's top edge light the wall (scenes.js)
+uniform vec4 uCandles[8];              // each flame: where (x, y, in P), how far its light reaches (P), its strength
+uniform int uCandleN;
+uniform vec4 uCandleBox;               // where their light reaches at all (P): x0, y0, x1, y1; nothing is worked out outside
 out vec4 o;
 
 // The light a two-light arched window throws on the wall, nearly straight on. q: patch space, -1..1.
@@ -191,6 +196,19 @@ void main() {
   float torch = exp(-(pow((w.x - .1) / .6, 2.) + pow((w.y - .3) / .7, 2.)));
   col *= (.04 + uGlow * torch) * vec3(1.1, .78, .52) * .8;
   col *= uTint;
+
+  // the candles on the panel's top edge: warm light on the stone above them, lit from below like the threat's glow
+  // (so the joints' lower lips catch it); soft round the flames, with a faint wide spill
+  if (uCandle > ON && all(greaterThan(P, uCandleBox.xy)) && all(lessThan(P, uCandleBox.zw))) {
+    float c = 0.;
+    for (int i = 0; i < 8; i++) {
+      if (i >= uCandleN) break;
+      vec2 d = (P - uCandles[i].xy) / uCandles[i].z;
+      float r2 = dot(d, d);
+      c += uCandles[i].w * (.65 * exp(-r2 * 1.6) + .35 / (1. + r2 * 5.));
+    }
+    col += texelFetch(uEmber, px, 0).rgb * vec3(1., .6, .3) * c * uCandle * CANDLE_WALL;
+  }
 
   // indoors: a faint patch of daylight from a window, with rain or snow on the glass
   vec2 q; float win = 0.;
@@ -276,6 +294,7 @@ function load(src) {
  * static backdrop.jpg).
  * setScene(target, playing): the light to fade to (from scenes.js); time only runs while playing.
  * flash(strength): lightning.
+ * setCandles(list): where the flames on the panel are, so their light falls on the wall round them.
  */
 export function createBackdrop(canvas, { img = 'ui/img/' } = {}) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
@@ -336,6 +355,7 @@ export function createBackdrop(canvas, { img = 'ui/img/' } = {}) {
   let held = 0, cur = null, target = null, playing = false, t = 0, last = 0, flashV = 0, flashes = [], raf = 0, ready = false;
   let lightNow = { flick: 0, amount: 0, flash: 0, t: 0 };     // the torch as drawn last, for the panel's candlelight
   let litKey = '', noiseW = 0, noiseH = 0;
+  let candles = [];                                           // the flames on the panel, from the page (setCandles)
 
   const textures = Promise.all(['wall-albedo.jpg', 'wall-normal.jpg', 'wall-masks.jpg'].map(f => load(img + f))).then(imgs => {
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
@@ -439,6 +459,14 @@ export function createBackdrop(canvas, { img = 'ui/img/' } = {}) {
     gl.uniform1f(u.uThreat, threat);
     gl.uniform1f(u.uFlash, Math.max(flashV, held) * 0.2);
     gl.uniform3fv(u.uFogCol, c.fogCol);
+    const fl = candles.slice(0, 8);
+    gl.uniform1f(u.uCandle, fl.length ? c.candle ?? 0 : 0); gl.uniform1i(u.uCandleN, fl.length);
+    if (fl.length) {
+      gl.uniform4fv(u['uCandles[0]'], fl.flatMap(f => [f.x / innerHeight, f.y / innerHeight, f.r / innerHeight, f.k]));
+      const reach = f => 3 * f.r / innerHeight;                  // past three radii the light is under a hundredth
+      gl.uniform4f(u.uCandleBox, Math.min(...fl.map(f => f.x / innerHeight - reach(f))), Math.min(...fl.map(f => f.y / innerHeight - reach(f))),
+        Math.max(...fl.map(f => f.x / innerHeight + reach(f))), Math.max(...fl.map(f => f.y / innerHeight + reach(f))));
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, sharpFbo); gl.viewport(0, 0, W, H);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -470,6 +498,7 @@ export function createBackdrop(canvas, { img = 'ui/img/' } = {}) {
     },
     flash(strength = 1) { flashes.push({ at: performance.now(), s: strength }); wake(); },
     hold(v) { held = v; wake(); },          // lab only: keep a flash on screen
+    setCandles(list) { candles = list; wake(); },   // the panel's flames: x, y, r (how far their light reaches), k; CSS px
     light: () => lightNow,                  // the torch's flicker (-1..1) and strength, lightning, and the time
   };
 }
