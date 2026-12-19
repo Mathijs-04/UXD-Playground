@@ -166,7 +166,8 @@ thing that breaks the panel's square outline.
   writes them into `layout.css`). Smooth CSS animation made the browser work at every screen refresh even at rest; in
   steps it works only when a pose changes, which cut the candles' cost at rest to about a fifth.
 - **Cheap.** Only `transform` and `opacity` move (the compositor runs them without repainting), there are six flames,
-  and no script drives them per frame.
+  and no script drives them per frame. The wax is drawn once into the panel's shaded picture (`shadePanel()` in
+  `index.html`), so it casts its shadow with the panel without a filter redone every frame.
 
 ## Sound of the panel
 - **Light clicks, like a clicky button.** Keys, variant arrows, the bolt and the seal are small clicks: a soft snap

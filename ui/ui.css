@@ -153,6 +153,7 @@ button:focus-visible { outline: 1px dotted rgba(255, 214, 140, .7); outline-offs
    the scene (index.html candleAir, scenes.js airFor): --lean, --pale and data-air (still, breeze, gale). */
 .candles, .flame { pointer-events: none; }
 .candles { background: 0 0 / 100% 100% no-repeat; }   /* each group's picture: layout.css */
+.panel.shaded .candles { display: none; }   /* drawn into the panel's shaded picture (index.html shadePanel) */
 .flame { rotate: var(--lean, 0deg); filter: saturate(calc(1 - .35 * var(--pale, 0))); transition: rotate 3s ease-in-out; }
 .flame i { position: absolute; inset: 0; }
 /* they move in steps, 15 poses a second, all on the same beat (keyframes in layout.css, written by slate2.py): fire
