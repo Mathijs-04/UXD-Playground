@@ -50,9 +50,24 @@
   </div>
 </main>
 <script>
+// The candles on the panel's top edge: one picture per group and a flame on each lit wick. How many, and where, is in
+// ui/layout.css (written by slate2.py), so they're made here from it.
+const panelEl = document.getElementById('panel'), panelCss = getComputedStyle(panelEl);
+for (let i = 0; i < +panelCss.getPropertyValue('--candle-groups'); i++)
+  panelEl.insertAdjacentHTML('beforeend', `<i class="candles c${i}" aria-hidden="true"></i>`);
+for (let i = 0; i < +panelCss.getPropertyValue('--flames'); i++)
+  panelEl.insertAdjacentHTML('beforeend', `<i class="flame f${i}" aria-hidden="true"><i><i></i></i></i>`);
+
 // The panel's size, set before the first paint so it never jumps: 1.5x the design size (the images are rendered at 3x,
-// so this stays sharp), smaller only if the window is.
-function fit() { document.getElementById('panel').style.setProperty('--k', Math.min(1.5, (innerWidth - 24) / 520, (innerHeight - 24) / 366)); }
+// so this stays sharp), smaller only if the window is. It stays centred in the window; the candles and their flames
+// stand --overhang px above it, and only in a window too short for them is it moved down (--shift), just enough.
+const overhang = +panelCss.getPropertyValue('--overhang') || 0;
+function fit() {
+  const k = Math.min(1.5, (innerWidth - 24) / 520, (innerHeight - 24) / (366 + overhang));
+  const room = (innerHeight - 366 * k) / 2;                       // above the centred panel
+  panelEl.style.setProperty('--k', k);
+  panelEl.style.setProperty('--shift', `${Math.max(0, overhang * k + 12 - room)}px`);
+}
 addEventListener('resize', fit); fit();
 
 // Load every image the interface uses up front, including the ones only shown later (hover, pressed, Pause, the lit
@@ -97,7 +112,7 @@ async function shadePanel() {
 import { LOCATIONS } from './app/js/catalog.js';
 import { Engine } from './app/js/engine.js';
 import { createBackdrop } from './ui/backdrop.js';
-import { sceneFor } from './ui/scenes.js';
+import { sceneFor, airFor } from './ui/scenes.js';
 import { createSfx } from './ui/sfx.js';
 
 const $ = id => document.getElementById(id);
@@ -282,6 +297,17 @@ function awaken() {
   clearTimeout(awaken.t); awaken.t = setTimeout(() => p.classList.remove('awaken'), 2000);
 }
 
+// The candles' flames feel the air of the scene (ui/scenes.js airFor): still indoors, leaning and stirred by gusts
+// outdoors as the weather worsens, and paler as eeriness rises. Only written when it changes.
+let airShown = '';
+function candleAir(a) {
+  const key = `${a.kind} ${a.lean} ${a.pale}`;
+  if (key === airShown) return;
+  airShown = key;
+  const p = $('panel');
+  p.dataset.air = a.kind; p.style.setProperty('--lean', `${a.lean}deg`); p.style.setProperty('--pale', a.pale);
+}
+
 function paintGauges() {
   for (const k of ['threat', 'eerie']) {
     const v = +$(k).value;
@@ -314,6 +340,7 @@ function render() {
   $('panel').classList.toggle('out-lit', !inside); $('panel').classList.toggle('in-lit', inside);
   $('panel').classList.toggle('out-worn', !!L.indoor);
   backdrop?.setScene(sceneFor(s, L), st.playing);
+  candleAir(airFor(s, L));
   $('panel').classList.toggle('playing', st.playing);            // the living parts only move while sound plays
   $('seal').setAttribute('aria-pressed', st.playing); $('seal').setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
 }

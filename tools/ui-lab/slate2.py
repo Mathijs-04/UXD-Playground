@@ -1083,10 +1083,330 @@ def wall():
     save(os.path.join(OUT, 'backdrop.jpg'), col, quality=85)
 
 
+# ------------------------------------------------------------------ candles
+# A small cluster of old candles standing on the frame's top edge at the upper left, the side the panel's light comes
+# from. They have burned for a long time: they lean, bulge and taper, their tops have slumped, wax has run down their
+# sides in beads and pooled round their feet, fusing them together, and it hangs over the frame's edge in one soft
+# sheet that sags into drips (no straight edge anywhere: on 2026-12-19 a flat underside and thin runs looked like legs).
+# Each candle, in CSS px: x of its foot, radius, height above the ledge, lean (x per y: + leans right), depth (how far
+# it stands out toward you, so the front ones shade those behind), lit, seed. The page lays the flames (flame()) on
+# the lit wicks while sound plays.
+LEDGE = 1.2                              # the frame's top edge, where the wax sits
+# Groups along the top edge, left to right. The big cluster stands at the upper left; smaller groups and a lone
+# candle are spaced out along the edge, clear of the title plaque, the corner pieces and the ivy at the top right.
+CANDLE_GROUPS = [
+    dict(seed=1500, candles=[(72.5, 3.8, 8.5, -0.04, 0.2, False, 22), (79.0, 4.9, 32.0, 0.03, 0.7, True, 21),
+                             (89.5, 4.3, 22.0, 0.08, 1.1, True, 23), (66.0, 4.0, 13.5, -0.07, 1.5, True, 24),
+                             (59.5, 3.1, 4.5, -0.05, 1.3, False, 26), (96.5, 3.4, 6.5, 0.1, 2.4, False, 25)]),
+    dict(seed=1600, candles=[(151.0, 3.4, 20.0, 0.07, 0.6, True, 35)]),
+    dict(seed=1700, candles=[(404.0, 4.0, 22.0, -0.06, 0.8, True, 41), (413.5, 3.4, 12.5, 0.07, 1.5, True, 42),
+                             (396.5, 2.9, 5.5, -0.1, 1.6, False, 43)]),
+]
+WAX = (0.70, 0.58, 0.38)                 # old wax: smoked and dusty, warm, darker than the gold leaf
+FLAME = (7, 16)                          # a flame's box, CSS px, for a candle of radius 3.4; its base sits on the wick
+FLAME_BASE = 0.8                         # how far down the box the flame's base is
+
+
+def _candle_shape(c):
+    """The random parts of one candle's shape, the same every time: knots for its outline and how its top slumped."""
+    cx, r, ht, lean, z, lit, seed = c
+    rng = np.random.default_rng(seed)
+    side = rng.choice([-1, 1])                                   # the side its top has slumped toward
+    return dict(rng=rng, side=side, slump=rng.uniform(0.25, 0.6), notch=rng.uniform(-0.5, 0.5),
+                left=rng.uniform(0, 1, 40), right=rng.uniform(0, 1, 40), girth=rng.uniform(-1, 1, 10))
+
+
+def _wick(c):
+    """Where a candle's wick stands (CSS px on the panel): its foot in the melt pool."""
+    cx, r, ht, lean, z, lit, seed = c
+    g = _candle_shape(c)
+    return cx + lean * ht + 0.15 * g['side'], LEDGE - ht + r * 0.18 + 0.6
+
+
+def candle_wicks():
+    """Each lit candle's flame, in every group (CSS px on the panel): the tip of its wick, and the flame's size
+    (bigger candles burn bigger flames)."""
+    return [(_wick(c)[0] + 0.25, _wick(c)[1] - 2.2, float(np.clip(c[1] / 3.4, 0.85, 1.3)))
+            for g in CANDLE_GROUPS for c in g['candles'] if c[5]]
+
+
+def candle_box(g):
+    """A group's picture on the panel (CSS px): round its candles, from above its tallest to the end of its drips."""
+    cs = g['candles']
+    return (int(min(c[0] - c[1] for c in cs) - 7), int(LEDGE - max(c[2] for c in cs) - 5),
+            int(max(c[0] + c[1] for c in cs) + 8), 18)
+
+
+def candles(gi):
+    """One group of candles as a picture (candles-<gi>.png), burning: the flames light the wax from inside near the
+    top (wax is translucent: thin edges and the melt pools glow most) and warm the wax around them."""
+    G = CANDLE_GROUPS[gi]
+    CANDLES, sb = G['candles'], G['seed']
+    X0, Y0, X1, Y1 = candle_box(G)
+    h, w = s(Y1 - Y0), s(X1 - X0)
+    P = Plate(h, w)
+    x, y = P.x, P.y
+    X = lambda v: s(v - X0)              # CSS px on the panel -> plate pixels
+    Y = lambda v: s(v - Y0)
+    base = Y(LEDGE)
+    mott = fbm(h, w, [S * 0.5, S * 1.6, S * 5], [0.3, 0.5, 0.6], sb)
+    Hs, A, alpha = np.zeros((h, w), F32), np.zeros((h, w, 3), F32), np.zeros((h, w), F32)
+    glow = np.zeros((h, w), F32)
+
+    def put(Hn, mn, An, k=s(1.1)):
+        """Lay a part over what's there: in front where it stands further out, melted into it at the seam."""
+        nonlocal Hs, A, alpha
+        sm = np.maximum(Hs, Hn) + np.maximum(k - np.abs(Hs - Hn), 0) ** 2 / (4 * k)
+        Hm = np.where(alpha > 0.02, sm, Hn)
+        front = mn * np.clip((Hn - Hs) / s(0.5) + 0.5, 0, 1)
+        front = np.maximum(front, mn * (1 - alpha))
+        Hs = Hs * (1 - mn) + Hm * mn
+        A = A * (1 - front[..., None]) + An * front[..., None]
+        alpha = np.maximum(alpha, mn)
+        return front
+
+    def run(xs, y0, length, width, seed, outward=0.0, beads=0.25):
+        """A run of wax: a ridge wandering down from (xs, y0), swelling into beads where it paused, ending in a drop.
+        Returns its distance (negative inside) and its local half width."""
+        rng = np.random.default_rng(seed)
+        n = max(6, int(length / S * 2.2))
+        t = np.linspace(0, 1, n)
+        px = xs + np.cumsum(rng.normal(0, 0.16, n)) * S + outward * t ** 1.5
+        py = y0 + t * length
+        rad = width * (1 - 0.25 * t) * (1 + beads * np.clip(rng.normal(0, 1, n), -0.5, 1.6))
+        rad[-1] = width * rng.uniform(1.15, 1.5)                     # the drop where it stopped
+        py[-1] -= rad[-1] * 0.5
+        d = np.full((h, w), 1e9, F32)
+        rr = np.zeros((h, w), F32)
+        for Xc, Yc, R in zip(px, py, rad):
+            dd = np.hypot(x - Xc, (y - Yc) * 0.85) - R
+            closer = dd < d
+            d, rr = np.where(closer, dd, d), np.where(closer, R, rr)
+        return d, rr
+
+    # the wax pooled on the ledge: lumps heaped round each candle's foot and run together
+    rng = np.random.default_rng(sb + 2)
+    span = (min(c[0] - c[1] for c in CANDLES) - 0.5, max(c[0] + c[1] for c in CANDLES) + 1.5)
+    wide = span[1] - span[0]
+    smin = lambda a, b, k: np.minimum(a, b) - np.maximum(k - np.abs(a - b), 0) ** 2 / (4 * k)
+    md = np.full((h, w), 1e9, F32)
+    domes = np.zeros((h, w), F32)                            # each lump's own roundness
+    # lumps on the ledge: x, half width, height above it
+    lumps = [(c[0] + rng.normal(0, 0.6), c[1] * 1.5, 1.6 + 0.07 * c[2]) for c in CANDLES]
+    lumps += [(rng.uniform(span[0] + 2, span[1] - 2), rng.uniform(1.2, 3.2), rng.uniform(0.6, 1.8)) for _ in range(int(wide / 6))]
+    for (lx, rx, up) in lumps:
+        ly = base - s(rng.uniform(-0.2, 1.0))                    # not all at the same height: no shelf line
+        dl = (np.hypot((x - X(lx)) / s(rx), (y - ly) / s(up + 0.8)) - 1) * s(min(rx, 1.5))
+        md = smin(md, dl, s(1.3))
+        q = 1 - ((x - X(lx)) / s(rx)) ** 2 - ((y - ly) / s(up + 1.6)) ** 2
+        domes = np.maximum(domes, np.sqrt(np.clip(q, 0, 1)) * s(min(up, 1.6)))
+    # the drape: where the wax ran over the edge it hangs down the frame in one sheet, its lower edge a row of rounded
+    # tongues, long and short, some ending in the drop that gathered there
+    px_ = x / S + X0
+    # the sheet: thicker here, thinner there
+    hang = 1.0 + 2.2 * np.clip(0.5 + 0.5 * np.interp(px_, np.linspace(span[0], span[1], 9), rng.normal(0, 0.8, 9)), 0, 1)
+    hang = ndi.gaussian_filter1d(hang, S * 1.5, axis=1)
+    # runs out of it, wide where they leave the sheet and narrowing to a drop; and a few broad, short sags
+    runs_ = [(rng.uniform(span[0] + 3, span[1] - 3), rng.uniform(0.9, 1.4), rng.uniform(5, 10)) for _ in range(max(1, round(wide / 14)))]
+    runs_ += [(rng.uniform(span[0] + 2, span[1] - 2), rng.uniform(2.0, 3.2), rng.uniform(3.2, 5)) for _ in range(max(1, round(wide / 14)))]
+    for (tx, tw, tl) in runs_:                               # x, width, length (CSS px)
+        lobe = tl * np.exp(-np.abs((px_ - tx) / tw) ** 1.6)
+        hang = np.log(np.exp(hang * 2) + np.exp(lobe * 2)) / 2          # a soft maximum: they run together
+        if tl > 5:                                           # the drop at the end of a long run
+            md = smin(md, np.hypot(x - X(tx), (y - base - s(tl - 0.9)) * 0.9) - s(0.95), s(1.0))
+    ends = smooth(np.minimum(px_ - span[0], span[1] - px_) / 2.5)
+    hang = hang * ends
+    dd = (y - base - s(hang)) * 0.8                          # below the lower edge: outside
+    dd = np.maximum(dd, base - s(0.6) - y)
+    dd = np.maximum(dd, np.maximum(X(span[0]) - x, x - X(span[1])))
+    md = smin(md, dd, s(1.4))
+    md = md + noise(h, w, S * 1.2, sb + 4) * S * 0.12
+    mm = cover(md, 1.2)
+    inside = ndi.distance_transform_edt(mm > 0.5).astype(F32)
+    # a sheet of wax: rounded over at its edges and flat across its face, like a curtain (a face that swells to a
+    # ridge along its middle reads as a hard line), with the lumps' own domes on top and slow, uneven swells
+    edge = np.sqrt(np.clip(inside / s(1.3), 0, 1)) * s(1.5)
+    swell = fbm(h, w, [S * 2, S * 5], [0.5, 0.8], sb + 5) * S * 0.3
+    H_m = (s(1.0) + edge + ndi.gaussian_filter(domes, S * 0.6) + swell) * mm
+    A_m = np.array(WAX, F32) * 0.86 * (1 + 0.04 * mott)[..., None]   # the mound: the oldest, dustiest wax
+    put(H_m, mm, A_m)
+
+    # the candles, back to front
+    for c in sorted(CANDLES, key=lambda c: c[4]):
+        cx, r, ht, lean, z, lit_, seed = c
+        g = _candle_shape(c)
+        rng = g['rng']
+        R, top0 = s(r), base - s(ht)
+        tt = np.clip((base - y) / s(ht), 0, 1)                       # 0 at its foot, 1 at its top
+        axis = X(cx) + lean * (base - y)
+        # its outline: thicker at the foot where wax has built up, wavy, beaded where runs set on its sides
+        girth = np.interp(tt, np.linspace(0, 1, 10), g['girth'])
+        rad = R * (1 + 0.07 * girth) * (1 + 0.28 * (1 - tt) ** 3)
+        bead = lambda kn: np.clip(ndi.gaussian_filter1d(kn, 1.6) - 0.5, 0, None) * 1.2
+        rl = rad + R * np.interp(tt, np.linspace(0, 1, 40), bead(g['left'])) * 0.3
+        rr = rad + R * np.interp(tt, np.linspace(0, 1, 40), bead(g['right'])) * 0.3
+        u = (x - axis) / np.where(x < axis, rl, rr)
+        # its top has slumped: low on one side where the wall gave way, a notch where the wax ran over
+        uu = np.clip(u, -1.2, 1.2)
+        ytop = top0 + R * (g['slump'] * (g['side'] * uu + 1) * 0.6 * (0.7 + 0.3 * uu ** 2)
+                           + 0.15 * np.exp(-((uu - g['notch']) / 0.5) ** 2) + 0.1 * uu ** 2)
+        rc = s(min(1.6, r * 0.4))                                    # its shoulders, rounded by the heat
+        shoulder = np.sqrt(1 - (1 - np.clip((y - ytop) / rc, 0, 1)) ** 2)
+        d = np.maximum((np.abs(u) - shoulder) * np.minimum(rl, rr), np.maximum(ytop - y, y - base - s(0.5)))
+        m = cover(d, 0.9)
+        across = np.sqrt(np.clip(1 - u ** 2, 0, 1))
+        roll = np.sqrt(1 - (1 - np.clip((y - ytop) / s(r * 0.5), 0, 1)) ** 2)     # the rim, rounded by melting
+        Hc = s(z) + R * (0.9 + 0.1 * girth) * across * (0.2 + 0.8 * roll)
+        # the melt pool in the top, seen a little from above
+        wx, wy = _wick(c)
+        pool = np.exp(-(((x - X(wx)) / (0.6 * R)) ** 2 + ((y - Y(wy) + s(0.3)) / s(r * 0.22)) ** 2) ** 1.5) * m
+        Hc -= pool * s(0.8)
+        # runs from the rim, several of them; those near the edge bulge out of the outline
+        Hr, mr = np.zeros_like(Hc), np.zeros_like(Hc)
+        for k in range(2 + rng.integers(0, 3)):
+            f = np.clip(rng.normal(0, 0.6), -1.05, 1.05)
+            if rng.uniform() < 0.4:
+                f = g['side'] * rng.uniform(0.4, 1.05)             # more on the side that slumped
+            xs = X(cx) + lean * s(ht) + f * R
+            y0 = top0 + R * g['slump'] * (g['side'] * f + 1) * 0.6 + s(0.5)
+            length = rng.uniform(0.45, 1.0) * (base - y0)
+            width = s(rng.uniform(0.6, 1.0))
+            dd, rd = run(xs, y0, length, width, seed * 31 + k, -lean * length + np.sign(f) * s(0.6) * max(0, abs(f) - 0.7), beads=0.1)
+            dd = np.maximum(dd, ytop - s(0.4) - y)
+            mk = cover(dd, 0.9)
+            Hk = s(z) + R * 0.9 * np.sqrt(np.clip(1 - np.clip(u, -1.3, 1.3) ** 2 / 1.69, 0, 1)) \
+                + np.sqrt(np.clip(-dd / rd, 0, 1)) * rd * 0.85
+            Hr = np.where(mk > 0.02, np.maximum(Hr, Hk), Hr)            # full height to its very edge: no pits
+            mr = np.maximum(mr, mk)
+        Hc = np.where(mr > 0.02, np.where(m > 0.5, np.maximum(Hc, Hr), Hr), Hc)
+        mc = np.maximum(m, mr)
+        # a run that wandered off the edge is still joined to the candle: fill the slits between them
+        closed = ndi.grey_closing(mc, size=(3, 7))
+        gap = np.clip(closed - mc, 0, 1)
+        Hc = np.where(gap > 0.02, np.maximum(Hc, ndi.grey_closing(Hc, size=(3, 7))), Hc)
+        mc = np.maximum(mc, closed)
+        # its foot sinks into the wax round it: no cut line where it stands
+        sink = base - s(0.6 + rng.uniform(0, 1.8)) + s(0.8) * np.sin(x / s(1.3) + seed)
+        mc = mc * smooth((sink - y) / s(1.6))
+        # the wick: charred and bent; a dead one lies over in its pool
+        wm = cover(sd_segment(x, y, X(wx), Y(wy) + s(0.4), X(wx) + s(0.25 if lit_ else 1.3),
+                              Y(wy) - s(2.2 if lit_ else 0.9)) - s(0.4 if lit_ else 0.36), 0.8)
+        Hc = np.maximum(Hc, (s(z) + R * 0.75) * wm)
+        mc = np.maximum(mc, wm)
+        # colour: each candle a little different; smoked at the rim, dustier low down, fresher wax in the runs
+        tone = np.array(WAX, F32) * rng.uniform(0.9, 1.06) * np.array([1, rng.uniform(0.97, 1.02), rng.uniform(0.92, 1.06)], F32)
+        soot = np.exp(-np.clip(y - ytop, 0, None) / s(1.4)) * 0.3 * (1 - pool)
+        Ac = tone * (1 - 0.16 * (1 - tt) - soot + 0.03 * mott)[..., None]
+        Ac = Ac + (mr * (1 - m * 0.5))[..., None] * tone * 0.07
+        Ac = Ac * (1 - wm[..., None]) + np.array([0.05, 0.04, 0.035], F32) * wm[..., None]
+        front = put(Hc, mc, Ac)
+        if lit_:
+            # the flame's light in the wax: strongest at the rim and the pool, through thin wax, fading down
+            # (the top few px of the candle, most at the rim and in the pool, through the thin edges)
+            fx, fy = X(wx), Y(wy) - s(3.5)
+            dist = np.hypot((x - fx) * 1.15, y - fy)
+            thin = 1 - np.clip((Hc - s(z)) / R, 0, 1)
+            depth = np.clip(y - ytop, 0, None)
+            near = np.exp(-depth / s(3.2)) * (0.45 + 0.55 * thin) * np.exp(-np.abs(x - fx) / s(r * 1.8)) + pool
+            glow = np.maximum(glow * (1 - front), near * front)
+            glow = np.maximum(glow, np.exp(-dist / s(4.5)) * 0.25 * alpha)   # a little on the wax nearby
+
+    P.H, P.A, P.alpha = Hs, A, alpha
+    P.gloss[:] = 14                      # wax: a soft, broad sheen, not a hard highlight
+    P.spec[:] = 0.3
+    P.emit += A * np.array([0.06, 0.04, 0.02], F32)                  # light scattered inside the wax: no dead shadows
+    gl = np.clip(glow, 0, 1.2)[..., None]                            # they always burn
+    P.A = P.A * (1 + gl * np.array([0.25, 0.08, -0.15], F32))       # warmer where the flame shines through
+    P.emit += gl * np.array([1.0, 0.5, 0.14], F32) * 0.85 * alpha[..., None]
+    u = ((X0 + X1) / 2) / W                                          # the panel's light falloff here (panel())
+    fall = 1 + 0.5 * (0.35 - 0.55 * u) - 0.5 * 0.6 * ((u - 0.45) ** 2 + 0.4 ** 2)
+    col, a = P.render(blur=0.7, shadow_len=s(8), shadow_soft=s(1), ao_radius=s(2.2), ao_strength=0.07, ambient=0.24,
+                      exposure=1.12 * fall)
+    # a contact shadow on the frame below the ledge only: above it there's only the far wall, which the page's own
+    # drop shadow covers
+    sh = ndi.shift(ndi.gaussian_filter(a, s(1.0)), (s(0.6), s(0.4)), order=1) * 0.35
+    sh *= smooth((y - Y(0.3)) / s(0.8))
+    out_a = a + sh * (1 - a)
+    col = col * (a / np.maximum(out_a, 1e-4))[..., None]
+    save(os.path.join(OUT, f'candles-{gi}.png'), col, out_a)
+    return col, out_a
+
+def flame():
+    """One small candle flame: a soft teardrop, white-gold at its heart, orange at its edge, a little blue at its
+    base. The page sways and flickers it."""
+    fw, fh = s(FLAME[0]), s(FLAME[1])
+    k = 2                                    # drawn twice as fine, then reduced: a smooth edge
+    H, W_ = fh * k, fw * k
+    y, x = np.mgrid[0:H, 0:W_].astype(F32) + 0.5
+    cx, by = W_ / 2, H * FLAME_BASE
+    v = np.clip((by - y) / (H * 0.68), -0.5, 1)               # 0 at the base, 1 at the tip
+    hw = W_ * 0.2 * np.where(v < 0.25, np.sqrt(np.clip((v + 0.12) / 0.37, 0, 1)), ((1 - v) / 0.75) ** 1.15)
+    f = np.abs(x - cx) / np.maximum(hw, 1e-3)
+    body = np.clip(1 - f, 0, 1) * (v > -0.12) * (v < 1)
+    body = ndi.gaussian_filter(body, k * 0.9)
+    core = np.clip(1 - np.hypot((x - cx) / (W_ * 0.09), (y - (by - H * 0.18)) / (H * 0.17)), 0, 1)
+    core = ndi.gaussian_filter(core, k * 0.8)
+    blue = np.exp(-(((y - by + H * 0.04) / (H * 0.05)) ** 2)) * np.exp(-((x - cx) / (W_ * 0.15)) ** 2) * 0.6
+    blue *= 1 - np.clip(core * 3, 0, 1)
+    edge = np.clip(body * 2.5, 0, 1)
+    col = (np.array([0.95, 0.42, 0.10], F32) * (1 - body[..., None]) +
+           np.array([1.0, 0.76, 0.36], F32) * body[..., None])
+    col = col * (1 - core[..., None]) + np.array([1.0, 0.96, 0.84], F32) * core[..., None]
+    a = np.clip(edge * 0.95 + core, 0, 1)
+    col = col * (1 - blue[..., None] * 0.7) + np.array([0.30, 0.42, 0.95], F32) * blue[..., None] * 0.7
+    a = np.maximum(a, blue * 0.35)
+    # a faint warm halo round it: the light in the air
+    halo = np.exp(-(((x - cx) / (W_ * 0.42)) ** 2 + ((y - by + H * 0.25) / (H * 0.42)) ** 2)) * 0.16
+    a_out = a + halo * (1 - a)
+    col = (col * a[..., None] + np.array([1.0, 0.6, 0.25], F32) * (halo * (1 - a))[..., None]) / np.maximum(a_out, 1e-4)[..., None]
+    rgba = np.dstack([np.clip(col, 0, 1), np.clip(a_out, 0, 1)])
+    img = Image.fromarray((rgba * 255 + 0.5).astype(np.uint8), 'RGBA').resize((fw, fh), Image.LANCZOS)
+    img.save(os.path.join(OUT, 'flame.png'), optimize=True)
+
+
+FLAME_FPS = 15                           # the flames move in steps, like the sprite fires of the old games this
+                                         # panel is modelled on: 15 poses a second, every flame on the same beat
+
+
+def flame_keyframes():
+    """The flames' movement as CSS keyframes, one pose per frame (the page holds each: step-end). Flicker: three
+    seamless 2 s loops of small changes in height, width, lean and brightness. Gust and gale: what the weather adds
+    outdoors, a slow bend now and then (stronger and more often in a gale)."""
+    out = []
+    def loop(n, seed, harmonics=4):
+        rng = np.random.default_rng(seed)
+        t = np.arange(n + 1) / n
+        f = sum(rng.normal(0, 1 / k ** 0.6) * np.sin(2 * np.pi * (k * t + rng.uniform())) for k in range(1, harmonics + 1))
+        return f / (np.abs(f).max() + 1e-6)
+    def frames(name, n, pose):
+        kf = ' '.join(f'{100 * j / n:.3f}% {{ {pose(j)} }}' for j in range(n + 1))
+        out.append(f'@keyframes {name} {{ {kf} }}')
+    n = 2 * FLAME_FPS
+    for v in range(3):
+        sy, sx, sk, op = (loop(n, 1600 + 10 * v + q, 6) for q in range(4))
+        frames(f'flicker{v}', n, lambda j: f'transform: scale({1 - 0.5 * 0.045 * sy[j] + 0.012 * sx[j]:.3f}, '
+                                            f'{1 + 0.045 * sy[j]:.3f}) skewX({1.8 * sk[j]:.2f}deg); opacity: {0.95 + 0.05 * op[j]:.3f}')
+    for name, secs, strength, every in (('gust', 6, 7, 0.45), ('gale', 4, 12, 0.85)):
+        n = secs * FLAME_FPS
+        t = np.arange(n + 1) / n
+        rng = np.random.default_rng(1650 + secs)
+        bend = np.clip(loop(n, 1660 + secs, 3) * 0.5 + 0.5 + every - 0.9, 0, 1)        # mostly calm, now and then a gust
+        bend = bend * (0.85 + 0.15 * loop(n, 1670 + secs, 8))
+        frames(name, n, lambda j: f'transform: skewX({strength * bend[j]:.2f}deg) scaleY({1 - 0.16 * bend[j] * strength / 12:.3f})')
+    return out
+
+
+def candle_pieces():
+    for gi in range(len(CANDLE_GROUPS)):
+        candles(gi)
+    flame()
+
+
 # ------------------------------------------------------------------ positions for the page
 def write_layout():
     r = [f'.panel {{ width: {W}px; height: {H_}px; }}']
-    def box(sel, b): r.append(f'{sel} {{ left: {b[0]}px; top: {b[1]}px; width: {b[2]-b[0]}px; height: {b[3]-b[1]}px; }}')
+    n = lambda v: f'{round(v, 2):g}'
+    def box(sel, b): r.append(f'{sel} {{ left: {n(b[0])}px; top: {n(b[1])}px; width: {n(b[2]-b[0])}px; height: {n(b[3]-b[1])}px; }}')
     for i in range(len(LOCS)):
         box(f'.key.k{i}', key_box(i))
         r.append(f'.key.k{i}::before {{ background-position: 0 -{i * (KEY[1] + 2 * PAD)}px; }}')
@@ -1105,6 +1425,23 @@ def write_layout():
     box('.seal', (cx - rr, cy - rr, cx + rr, cy + rr))
     for i, (gx, gy, gr) in enumerate(GEMS):
         box(f'.gemlight.g{i}', (gx - gr, gy - gr, gx + gr, gy + gr))
+    # the candles: each group's picture, and each flame's box (its base on the wick)
+    for gi, g in enumerate(CANDLE_GROUPS):
+        box(f'.candles.c{gi}', candle_box(g))
+        r.append(f'.candles.c{gi} {{ background-image: url(img/candles-{gi}.png); }}')
+    wicks = candle_wicks()
+    rng = np.random.default_rng(1590)
+    for i, (wx, wy, k) in enumerate(wicks):
+        fw, fh = FLAME[0] * k, FLAME[1] * k
+        fx, fy = wx - fw / 2, wy - fh * FLAME_BASE
+        box(f'.flame.f{i}', tuple(round(v, 2) for v in (fx, fy, fx + fw, fy + fh)))
+        # each flame its own flicker, started at a different frame (always a whole frame, so they all step together)
+        r.append(f'.flame.f{i} i i {{ animation-name: flicker{i % 3}; animation-delay: -{rng.integers(0, 30) / FLAME_FPS:.3f}s; }} '
+                 f'.flame.f{i} > i {{ animation-delay: -{rng.integers(0, 60) / FLAME_FPS:.3f}s; }}')
+    r += flame_keyframes()
+    r.append(f'.flame, .flame i {{ transform-origin: 50% {FLAME_BASE * 100:g}%; }}')
+    over = -min(wy - FLAME[1] * k * FLAME_BASE for wx, wy, k in wicks)
+    r.append(f'.panel {{ --candle-groups: {len(CANDLE_GROUPS)}; --flames: {len(wicks)}; --overhang: {int(np.ceil(over))}; }}')
     r.append(f'.arrow::before {{ background-size: {6 * (ARROW + 2 * PAD)}px {ARROW + 2 * PAD}px; }}')
     r.append(f'.knob {{ width: {KNOB[0]}px; height: {KNOB[1]}px; }}')
     r.append(f'.bolt .slide {{ width: {BOLT_KNOB}px; height: {BOLT_KNOB}px; top: {(BOLT[1] - BOLT_KNOB) / 2}px; '
@@ -1119,7 +1456,7 @@ def gauges():
 
 PIECES = {'panel': panel, 'keys': keys, 'sockets': sockets, 'seal': lambda: (seal('play'), seal('pause')),
           'arrows': arrows, 'bolt': lambda: (bolt_plate(), bolt_knob()), 'knob': knob, 'gauges': gauges,
-          'goldleaf': goldleaf, 'shelter': shelter_icons, 'listen': listen_sprites, 'candle': candle_sprites, 'wall': wall, 'layout': write_layout}
+          'goldleaf': goldleaf, 'shelter': shelter_icons, 'listen': listen_sprites, 'candle': candle_sprites, 'candles': candle_pieces, 'wall': wall, 'layout': write_layout}
 if __name__ == '__main__':
     for name in sys.argv[1:] or PIECES:
         PIECES[name]()

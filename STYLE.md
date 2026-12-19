@@ -122,8 +122,8 @@ and a few stems of ivy creep in from the edges, away from the panel; they're par
 
 ## The living panel
 The panel is a picture that comes alive while the sound plays, and holds still when it stops:
-- **At rest the panel is exactly its picture.** Every living part is an extra layer that is off (or paused) while
-  nothing plays, and off with reduced motion.
+- **At rest the panel is exactly its picture,** apart from the candle flames (see Candles). Every living part is an
+  extra layer that is off (or paused) while nothing plays, and off with reduced motion.
 - **Light only, and slow.** Nothing moves position. Light changes: glass gauges with molten veins (Threat) and drifting
   mist (Eeriness), moving slowly enough to notice only when you look; the garnets glow faintly with the loudness of
   the sound; candlelight makes the gilding glint and the panel's warm shading breathe with the wall's torch, and
@@ -137,6 +137,36 @@ The panel is a picture that comes alive while the sound plays, and holds still w
 - **History in the surface.** An inscription in an invented script runs just inside the frame (`inscription()`), its
   gilding nearly gone; small rivets line the frame, the gilding is chipped and the stone finely scratched. Keep these
   faint: texture you discover, not decoration you read.
+
+## Candles
+Old candles stand along the frame's top edge (`candles()` in `slate2.py`, groups in `CANDLE_GROUPS`). They're the one
+thing that breaks the panel's square outline.
+- **A few groups, spaced out, never crowded.** The big cluster (six candles, three lit) stands at the upper left,
+  where the panel's light comes from; a lone candle stands between it and the title; a small group of three stands
+  right of the title, short of the ivy. Plenty of bare edge stays between them, and the title plaque, the corner
+  pieces and the ivy stay clear. Chosen on 2026-12-19 over a layout with two small, scattered groups on the right
+  (too weak, and the left half too empty).
+- **Imperfect and molten.** They lean, bulge and taper, their tops have slumped and rounded over, and wax has run down
+  them. Neat, straight, evenly spaced candles were rejected on 2026-12-19 (they looked like tubes, and at a glance
+  like a little sandcastle): in a group they stand close together, fused at their feet, the lit ones tallest, the rest
+  stubs.
+- **No hard lines.** Where the wax runs over the frame it hangs as one soft sheet, its underside sagging unevenly into
+  drips that are wide where they leave it and narrow to a drop. A straight underside, and thin runs hanging from it,
+  looked like legs. The candles' feet sink into the wax rather than ending in a cut.
+- **A small extra, not a feature.** The wax is old and smoked, dimmer than the gold leaf. The big cluster is about
+  45 px wide and 32 px tall at design size; the others are smaller.
+- **Every flame stands against the dark wall,** never in front of another candle, where it disappears.
+- **Always lit,** from the moment the page loads, whether or not sound plays (Mathijs's choice, 2026-12-19). They're
+  the one living part that moves at rest. The wax near each flame glows from inside; that's baked into the picture.
+- **The flames are minimal:** one small rendered teardrop (`flame.png`, larger on bigger candles) that flickers and
+  sways a little. They feel the scene's air (`airFor()` in `ui/scenes.js`): still indoors and underground, leaning a
+  few degrees outdoors, with gusts in rain and harder gusts in storm and snow; eeriness pales them a little. Keep it
+  subtle.
+- **They move in steps, like old sprite fire.** 15 poses a second, all flames on the same beat (`flame_keyframes()`
+  writes them into `layout.css`). Smooth CSS animation made the browser work at every screen refresh even at rest; in
+  steps it works only when a pose changes, which cut the candles' cost at rest to about a fifth.
+- **Cheap.** Only `transform` and `opacity` move (the compositor runs them without repainting), there are six flames,
+  and no script drives them per frame.
 
 ## Sound of the panel
 - **Light clicks, like a clicky button.** Keys, variant arrows, the bolt and the seal are small clicks: a soft snap

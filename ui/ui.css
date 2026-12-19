@@ -19,6 +19,7 @@ body::before {
          panel (520 px) is wider, as in portrait on a phone; the panel then overflows it evenly and, scaled, sits centred */
 .panel {
   position: relative; transform: scale(var(--k, 1)); transition: opacity .5s ease-out;
+  translate: 0 var(--shift, 0px);   /* only in a window too short for the candles above it (index.html fit) */
   background: url(img/panel.png) 0 0 / 100% 100% no-repeat;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .8)) drop-shadow(0 2px 2px rgba(0, 0, 0, .9));
 }
@@ -145,3 +146,20 @@ button:focus-visible { outline: 1px dotted rgba(255, 214, 140, .7); outline-offs
 .seal[aria-pressed="true"]::before { background-image: url(img/seal-pause.png); }
 .seal:hover::before { filter: brightness(1.1); }
 .seal:active { transform: translateY(1px); }
+
+/* candles along the frame's top edge (slate2.py candles(); how many, and where, in layout.css). The wax is one picture
+   per group, rendered burning. The flames burn from the start: small images that flicker and sway, moved only by
+   transform and opacity, which the browser's compositor runs by itself (no script, no repaint). Their air comes from
+   the scene (index.html candleAir, scenes.js airFor): --lean, --pale and data-air (still, breeze, gale). */
+.candles, .flame { pointer-events: none; }
+.candles { background: 0 0 / 100% 100% no-repeat; }   /* each group's picture: layout.css */
+.flame { rotate: var(--lean, 0deg); filter: saturate(calc(1 - .35 * var(--pale, 0))); transition: rotate 3s ease-in-out; }
+.flame i { position: absolute; inset: 0; }
+/* they move in steps, 15 poses a second, all on the same beat (keyframes in layout.css, written by slate2.py): fire
+   in the old games moved like this, and a stepped animation lets the browser draw only when a pose changes, instead
+   of every screen refresh, which kept it busy even at rest */
+.flame i i { background: url(img/flame.png) 0 0 / 100% 100% no-repeat; animation: flicker0 2s step-end infinite; }
+/* outdoors the weather stirs them: now and then a gust bends a flame and flattens it, then lets it stand again */
+[data-air="breeze"] .flame > i { animation: gust 6s step-end infinite; }
+[data-air="gale"] .flame > i { animation: gale 4s step-end infinite; }
+@media (prefers-reduced-motion: reduce) { .flame i, .flame i i { animation: none !important; } }

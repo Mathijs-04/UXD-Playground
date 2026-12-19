@@ -47,3 +47,16 @@ export function sceneFor(s, L) {
     fogCol: mul([0.055, 0.043, 0.034], tint),      // the wall's own warm grey, a little lighter
   };
 }
+
+// The air round the candles on the panel's top edge. Indoors and underground it's still: the flames stand straight
+// and only flicker. Outdoors a draught leans them a little, more as the weather worsens and on open heights and
+// shores; rain brings small gusts, storm and snow stronger ones. Eeriness pales them a little. Subtle, like the wall.
+const WIND = { clear: 0.2, fog: 0.1, rain: 0.5, storm: 1, snow: 0.7 };
+const EXPOSED = { mountains: 0.25, coast: 0.2, desert: 0.1, plains: 0.1 };
+export function airFor(s, L) {
+  const pale = Math.round(Math.min(1, s.eerie) * 20) / 20;
+  if (L.timeless || L.indoor || s.inside) return { kind: 'still', lean: 0, pale };
+  const loc = EXPOSED[s.loc] ?? 0;
+  const w = Math.min(1, (WIND[s.weather] ?? 0.2) + loc);
+  return { kind: w >= 0.65 ? 'gale' : w >= 0.4 ? 'breeze' : 'still', lean: Math.round(w * 9), pale };
+}

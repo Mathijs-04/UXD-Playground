@@ -1,7 +1,7 @@
 # Progress: V2 sound library and engine
 
 Where the sound library for the V2 fantasy soundscape generator stands (D&D campaigns: layered loops plus random one-shots).
-Last updated 2026-12-09.
+Last updated 2026-12-19.
 
 ## Decisions
 - **10 locations:** Forests & Woodlands, Wetlands & Swamps, Plains & Farmlands, Mountains & Highlands, Deserts & Wastelands,
@@ -112,6 +112,22 @@ Last updated 2026-12-09.
 17. On 2026-12-09, phones in portrait: the panel overflowed to the right; the stage's grid cell now stays the
    screen's size, so the scaled panel fits the width and is centred. Not otherwise made for mobile.
    Screenshot: `screenshots/2026-12-09-mobile-portrait.png`.
+
+18. On 2026-12-19, candles on the panel (rules in `STYLE.md`, "Candles"): old, molten candles along the frame's top
+   edge, breaking the panel's square outline. Rendered by `slate2.py` (`candles()`, `flame()`) like every other piece:
+   a big cluster at the upper left (three lit candles, three burnt-down stubs), a lone candle before the title and a
+   small group of three after it, each fused in wax that hangs over the frame in one soft sheet with drips. The
+   flames burn from the moment the page loads, flicker in steps at 15 poses a second, and feel the scene's air
+   (still indoors and underground, leaning and gusting outdoors as the weather worsens, paler with eeriness).
+   First versions were rejected by Mathijs as too neat, too spread out, and with a straight underside whose runs
+   looked like legs; then he asked for them always lit, the cluster bigger, and more groups along the edge.
+   The panel stays centred where it was; only in a window too short for the candles above it (under about 650 px) does
+   it move down just enough to keep them in view. (For a while it was moved down by half their height to centre the
+   panel and candles together; Mathijs noticed the shift against the live site and it was undone.)
+   Cost, measured in headless Chrome at 4x CPU slowdown: at rest the candles add about 37 ms of main-thread time a
+   second (under 4% of a core on a machine four times slower; smooth animation had cost about 130 ms), about 75 ms in
+   a storm while gusts run, and about 50 ms while playing.
+   Screenshot: `screenshots/2026-12-19-candles-groups.png`.
 
 ## Current state
 - **Library:** 138 sounds in `Audio/`, 49 loops and 89 one-shots. Details are in `Audio/README.md`.
